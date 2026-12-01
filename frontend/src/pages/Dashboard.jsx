@@ -38,9 +38,14 @@ export default function Dashboard() {
   return (
     <div className="stack">
       <div className="row">
-        <h1>Your Capsules</h1>
+        <div className="stack-sm">
+          <span className="eyebrow">Your Vault</span>
+          <h1 className="serif" style={{ fontSize: "2.1rem" }}>
+            Time Capsules
+          </h1>
+        </div>
         <Link to="/create" className="btn">
-          + New Capsule
+          + Seal Capsule
         </Link>
       </div>
 
@@ -62,36 +67,38 @@ export default function Dashboard() {
       {error && <div className="error-box">{error}</div>}
 
       {loading ? (
-        <div className="card muted">Loading capsules...</div>
+        <div className="glass-card muted">Opening vault...</div>
       ) : capsules.length === 0 ? (
-        <div className="card stack">
-          <p className="muted">No capsules here yet.</p>
-          <div>
-            <Link to="/create" className="btn btn-secondary">
-              Create your first capsule
-            </Link>
-          </div>
+        <div className="glass-card stack" style={{ alignItems: "flex-start" }}>
+          <p className="muted">No capsules in this collection yet.</p>
+          <Link to="/create" className="btn btn-ghost">
+            Seal your first capsule
+          </Link>
         </div>
       ) : (
-        <div className="stack">
+        <div className="capsule-grid">
           {capsules.map((c) => (
-            <Link key={c.id} to={`/capsules/${c.id}`} className="capsule-card stack">
-              <div className="row">
-                <h3>{c.title}</h3>
-                <span className={`badge ${c.isLocked ? "locked" : "unlocked"}`}>
-                  {c.isLocked ? "Sealed" : "Unlocked"}
-                </span>
+            <Link key={c.id} to={`/capsules/${c.id}`} className="capsule-card">
+              <div className="stack-sm">
+                <div className="row">
+                  <span className={`badge ${c.isLocked ? "locked" : "unlocked"}`}>
+                    <span className="badge-dot" />
+                    {c.isLocked ? "Sealed" : "Unlocked"}
+                  </span>
+                </div>
+                <h3 style={{ fontSize: "1.15rem", marginTop: 4 }}>{c.title}</h3>
               </div>
-              <div className="row muted" style={{ fontSize: "0.9rem" }}>
+
+              <div className="stack-sm muted" style={{ fontSize: "0.86rem" }}>
                 <span>
                   {tab === "sent"
-                    ? `To: ${c.recipientEmail}`
+                    ? `To ${c.recipientEmail}`
                     : tab === "received"
-                    ? `From: ${c.senderName}`
-                    : "To: Yourself"}
+                    ? `From ${c.senderName}`
+                    : "To yourself"}
                 </span>
                 <span>
-                  {c.isLocked ? "Unlocks " : "Unlocked "}
+                  {c.isLocked ? "Opens " : "Opened "}
                   {new Date(c.unlockAt).toLocaleString()}
                 </span>
               </div>

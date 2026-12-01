@@ -42,19 +42,22 @@ export default function Countdown({ unlockAt, serverTime, onReached }) {
 
   return (
     <div className="countdown" aria-label="Time remaining until unlock">
-      <div className="countdown-box">
+      <div className="countdown-unit">
         <span className="countdown-value">{days}</span>
         <span className="countdown-label">Days</span>
       </div>
-      <div className="countdown-box">
+      <span className="countdown-sep" aria-hidden="true">:</span>
+      <div className="countdown-unit">
         <span className="countdown-value">{String(hours).padStart(2, "0")}</span>
         <span className="countdown-label">Hours</span>
       </div>
-      <div className="countdown-box">
+      <span className="countdown-sep" aria-hidden="true">:</span>
+      <div className="countdown-unit">
         <span className="countdown-value">{String(minutes).padStart(2, "0")}</span>
         <span className="countdown-label">Mins</span>
       </div>
-      <div className="countdown-box">
+      <span className="countdown-sep" aria-hidden="true">:</span>
+      <div className="countdown-unit">
         <span className="countdown-value">{String(seconds).padStart(2, "0")}</span>
         <span className="countdown-label">Secs</span>
       </div>

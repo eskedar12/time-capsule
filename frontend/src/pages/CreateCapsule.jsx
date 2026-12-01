@@ -94,8 +94,14 @@ export default function CreateCapsule() {
   }
 
   return (
-    <div className="card stack">
-      <h1>Create a Time Capsule</h1>
+    <div className="glass-card stack">
+      <div className="stack-sm">
+        <span className="eyebrow">New Entry</span>
+        <h1 className="serif" style={{ fontSize: "2.1rem" }}>
+          Seal a Time Capsule
+        </h1>
+      </div>
+
       {error && <div className="error-box">{error}</div>}
 
       <form onSubmit={handleSubmit} className="stack">
@@ -108,7 +114,7 @@ export default function CreateCapsule() {
             maxLength={100}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="A note for 2030"
+            placeholder="A note for tomorrow"
           />
         </div>
 
@@ -119,10 +125,10 @@ export default function CreateCapsule() {
             type="email"
             value={recipientEmail}
             onChange={(e) => setRecipientEmail(e.target.value)}
-            placeholder="Leave blank to send to yourself"
+            placeholder="Leave blank to seal for yourself"
           />
           <span className="hint">
-            They will get an email now and another when the capsule unlocks.
+            If set, they receive an email now and another when the vessel opens.
           </span>
         </div>
 
@@ -135,11 +141,14 @@ export default function CreateCapsule() {
             value={unlockAt}
             onChange={(e) => setUnlockAt(e.target.value)}
           />
-          <span className="hint">Uses your local timezone and saves in UTC.</span>
+          <span className="hint">Picked in your local timezone, locked in UTC.</span>
         </div>
 
         <div className="field">
-          <label htmlFor="message">Message</label>
+          <div className="field-head">
+            <label htmlFor="message">Message</label>
+            <span className="hint">{message.length} / 5000</span>
+          </div>
           <textarea
             id="message"
             rows={6}
@@ -147,21 +156,26 @@ export default function CreateCapsule() {
             maxLength={5000}
             value={message}
             onChange={(e) => setMessage(e.target.value)}
-            placeholder="Write something to open later..."
+            placeholder="Write something worth waiting for..."
           />
         </div>
 
         <div className="field">
-          <label htmlFor="photos">Photos (optional, up to 5)</label>
-          <input
-            id="photos"
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            multiple
-            onChange={handleFiles}
-            disabled={photos.length >= MAX_PHOTOS}
-          />
-          <span className="hint">JPG, PNG, or WebP, max 5 MB each.</span>
+          <label>Photos (optional, {photos.length}/{MAX_PHOTOS})</label>
+          <label className="upload-zone" htmlFor="photos">
+            <span style={{ fontWeight: 600 }}>
+              {photos.length >= MAX_PHOTOS ? "Maximum 5 photos reached" : "Choose JPG, PNG, or WebP photos"}
+            </span>
+            <span className="hint">Up to 5 MB per photo</span>
+            <input
+              id="photos"
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              multiple
+              onChange={handleFiles}
+              disabled={photos.length >= MAX_PHOTOS}
+            />
+          </label>
         </div>
 
         {photos.length > 0 && (
@@ -182,9 +196,9 @@ export default function CreateCapsule() {
           </div>
         )}
 
-        <div className="row">
+        <div className="row" style={{ paddingTop: 6 }}>
           <button type="submit" className="btn" disabled={submitting}>
-            {submitting ? "Sealing capsule..." : "Seal Capsule"}
+            {submitting ? "Sealing..." : "Seal Capsule"}
           </button>
         </div>
       </form>

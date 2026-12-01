@@ -2,38 +2,40 @@ import { Link } from "react-router-dom";
 
 export default function Navbar({ user, onLogout }) {
   return (
-    <header className="navbar">
-      <div className="navbar-inner">
+    <div className="navbar-wrap">
+      <header className="navbar">
         <Link to={user ? "/dashboard" : "/"} className="brand">
-          Time Capsule
+          <span>
+            T<span className="brand-colon">:</span>ME
+          </span>
         </Link>
 
         <nav className="nav-links">
           {user ? (
             <>
-              <span className="nav-user">Hi, {user.name}</span>
-              <Link to="/dashboard" className="btn btn-secondary">
-                Dashboard
+              <span className="nav-user">{user.name}</span>
+              <Link to="/dashboard" className="btn btn-ghost btn-sm">
+                Vault
               </Link>
-              <Link to="/create" className="btn">
-                New Capsule
+              <Link to="/create" className="btn btn-sm">
+                + Seal Capsule
               </Link>
-              <button type="button" className="btn btn-secondary" onClick={onLogout}>
+              <button type="button" className="btn btn-ghost btn-sm" onClick={onLogout}>
                 Log out
               </button>
             </>
           ) : (
             <>
-              <Link to="/login" className="btn btn-secondary">
+              <Link to="/login" className="btn btn-ghost btn-sm">
                 Log in
               </Link>
-              <Link to="/register" className="btn">
-                Sign up
+              <Link to="/register" className="btn btn-sm">
+                Get started
               </Link>
             </>
           )}
         </nav>
-      </div>
-    </header>
+      </header>
+    </div>
   );
 }

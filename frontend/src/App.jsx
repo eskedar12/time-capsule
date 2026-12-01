@@ -9,7 +9,7 @@ import CreateCapsule from "./pages/CreateCapsule";
 import CapsuleDetail from "./pages/CapsuleDetail";
 
 function Protected({ user, checking, children }) {
-  if (checking) return <div className="card muted">Checking session...</div>;
+  if (checking) return <div className="glass-card muted">Checking session...</div>;
   if (!user) return <Navigate to="/login" replace />;
   return children;
 }
@@ -81,8 +81,8 @@ export default function App() {
           <Route
             path="*"
             element={
-              <div className="card">
-                <h1>Page not found</h1>
+              <div className="glass-card">
+                <h1 className="serif">Page not found</h1>
               </div>
             }
           />

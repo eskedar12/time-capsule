@@ -35,8 +35,25 @@ export default function Auth({ mode, onAuth }) {
   }
 
   return (
-    <div className="card stack" style={{ maxWidth: 440, margin: "0 auto" }}>
-      <h1>{isRegister ? "Create an account" : "Log in"}</h1>
+    <div className="glass-card stack" style={{ maxWidth: 440, margin: "20px auto 0" }}>
+      <div className="stack-sm">
+        <span className="eyebrow">
+          T<span className="brand-colon">:</span>ME Account
+        </span>
+        <h1 className="serif" style={{ fontSize: "2rem" }}>
+          {isRegister ? "Step into the vault" : "Welcome back"}
+        </h1>
+      </div>
+
+      <div className="tabs">
+        <Link to="/login" className={`tab ${!isRegister ? "active" : ""}`} style={{ textDecoration: "none" }}>
+          Log in
+        </Link>
+        <Link to="/register" className={`tab ${isRegister ? "active" : ""}`} style={{ textDecoration: "none" }}>
+          Sign up
+        </Link>
+      </div>
+
       {error && <div className="error-box">{error}</div>}
 
       <form onSubmit={handleSubmit} className="stack">
@@ -89,18 +106,6 @@ export default function Auth({ mode, onAuth }) {
             : "Log in"}
         </button>
       </form>
-
-      <p className="hint">
-        {isRegister ? (
-          <>
-            Already have an account? <Link to="/login">Log in</Link>
-          </>
-        ) : (
-          <>
-            Need an account? <Link to="/register">Sign up</Link>
-          </>
-        )}
-      </p>
     </div>
   );
 }
