@@ -425,34 +425,6 @@ p {
   color: var(--open-ink);
 }
 
-/* Profile stats */
-.stats-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
-  gap: 12px;
-}
-
-.stat-box {
-  background: rgba(255, 255, 255, 0.56);
-  border: 1px solid var(--glass-border);
-  border-radius: 16px;
-  padding: 14px 16px;
-}
-
-.stat-value {
-  font-size: 1.55rem;
-  font-weight: 700;
-  line-height: 1.1;
-}
-
-.stat-label {
-  margin-top: 4px;
-  font-size: 0.78rem;
-  color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-}
-
 .two-col {
   display: grid;
   grid-template-columns: 1fr 1fr;

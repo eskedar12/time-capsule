@@ -1,10 +1,5 @@
 import { useEffect, useState } from "react";
-import {
-  changePassword,
-  getErrorMessage,
-  listCapsules,
-  updateProfile,
-} from "../api";
+import { changePassword, getErrorMessage, updateProfile } from "../api";
 
 export default function Profile({ user, onUserUpdate, onLogout }) {
   const [name, setName] = useState(user.name);
@@ -17,37 +12,9 @@ export default function Profile({ user, onUserUpdate, onLogout }) {
   const [passStatus, setPassStatus] = useState({ type: "", text: "" });
   const [savingPass, setSavingPass] = useState(false);
 
-  const [stats, setStats] = useState(null);
-
   useEffect(() => {
     setName(user.name);
   }, [user.name]);
-
-  useEffect(() => {
-    let active = true;
-    Promise.all([
-      listCapsules("mine"),
-      listCapsules("sent"),
-      listCapsules("received"),
-    ])
-      .then(([mine, sent, received]) => {
-        if (!active) return;
-        const all = [...mine, ...sent, ...received];
-        setStats({
-          mine: mine.length,
-          sent: sent.length,
-          received: received.length,
-          sealed: all.filter((c) => c.isLocked).length,
-        });
-      })
-      .catch(() => {
-        if (active) setStats({ mine: 0, sent: 0, received: 0, sealed: 0 });
-      });
-
-    return () => {
-      active = false;
-    };
-  }, []);
 
   async function handleNameSubmit(e) {
     e.preventDefault();
@@ -91,49 +58,22 @@ export default function Profile({ user, onUserUpdate, onLogout }) {
 
   return (
     <div className="stack">
-      <div className="glass-card stack">
-        <div className="row">
-          <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-            <div className="avatar-circle avatar-lg" aria-hidden="true">
-              {initial}
-            </div>
-            <div className="stack-sm">
-              <span className="eyebrow">Profile</span>
-              <h1 className="serif" style={{ fontSize: "2rem" }}>
-                {user.name}
-              </h1>
-              <p className="muted" style={{ fontSize: "0.92rem" }}>
-                {user.email}
-                {user.createdAt
-                  ? ` · Member since ${new Date(user.createdAt).toLocaleDateString()}`
-                  : ""}
-              </p>
-            </div>
+      <div className="glass-card row">
+        <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
+          <div className="avatar-circle avatar-lg" aria-hidden="true">
+            {initial}
           </div>
-
-          <button type="button" className="btn btn-danger btn-sm" onClick={onLogout}>
-            Log out
-          </button>
-        </div>
-
-        <div className="stats-grid">
-          <div className="stat-box">
-            <div className="stat-value">{stats ? stats.mine : "—"}</div>
-            <div className="stat-label">My Capsules</div>
-          </div>
-          <div className="stat-box">
-            <div className="stat-value">{stats ? stats.sent : "—"}</div>
-            <div className="stat-label">Sent</div>
-          </div>
-          <div className="stat-box">
-            <div className="stat-value">{stats ? stats.received : "—"}</div>
-            <div className="stat-label">Received</div>
-          </div>
-          <div className="stat-box">
-            <div className="stat-value">{stats ? stats.sealed : "—"}</div>
-            <div className="stat-label">Currently Sealed</div>
+          <div className="stack-sm">
+            <span className="eyebrow">Profile</span>
+            <h1 className="serif" style={{ fontSize: "2rem" }}>
+              {user.name}
+            </h1>
           </div>
         </div>
+
+        <button type="button" className="btn btn-danger btn-sm" onClick={onLogout}>
+          Log out
+        </button>
       </div>
 
       <div className="two-col">
