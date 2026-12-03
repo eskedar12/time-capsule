@@ -1,7 +1,6 @@
 :root {
   --bg-light: #f6f3fc;
   --bg-mid: #ece4fb;
-  --bg-deep: #dfd2f7;
   --ink: #1f1635;
   --ink-soft: #352757;
   --muted: #695c85;
@@ -13,8 +12,6 @@
   --glass-highlight: rgba(255, 255, 255, 0.9);
   --open-bg: rgba(34, 117, 83, 0.12);
   --open-ink: #1b6346;
-  --ok-bg: rgba(34, 117, 83, 0.12);
-  --ok-ink: #1b6346;
   --danger-bg: rgba(176, 42, 69, 0.1);
   --danger-ink: #99223b;
   --shadow: 0 20px 50px -24px rgba(45, 24, 92, 0.22);
@@ -330,8 +327,8 @@ p {
 }
 
 .success-box {
-  background: var(--ok-bg);
-  color: var(--ok-ink);
+  background: var(--open-bg);
+  color: var(--open-ink);
   border: 1px solid rgba(27, 99, 70, 0.2);
   padding: 11px 15px;
   border-radius: 14px;

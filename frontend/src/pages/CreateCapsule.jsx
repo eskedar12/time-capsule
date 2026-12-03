@@ -10,6 +10,7 @@ export default function CreateCapsule() {
   const navigate = useNavigate();
 
   const [title, setTitle] = useState("");
+  const [sendTo, setSendTo] = useState("self"); // "self" | "other"
   const [recipientEmail, setRecipientEmail] = useState("");
   const [unlockAt, setUnlockAt] = useState("");
   const [message, setMessage] = useState("");
@@ -73,11 +74,16 @@ export default function CreateCapsule() {
       return;
     }
 
+    if (sendTo === "other" && !recipientEmail.trim()) {
+      setError("Please enter the recipient's email address.");
+      return;
+    }
+
     const formData = new FormData();
     formData.append("title", title.trim());
     formData.append("message", message.trim());
     formData.append("unlockAt", parsed.toISOString());
-    if (recipientEmail.trim()) {
+    if (sendTo === "other" && recipientEmail.trim()) {
       formData.append("recipientEmail", recipientEmail.trim());
     }
     photos.forEach((p) => formData.append("photos", p.file));
@@ -119,18 +125,47 @@ export default function CreateCapsule() {
         </div>
 
         <div className="field">
-          <label htmlFor="recipient">Recipient Email (optional)</label>
-          <input
-            id="recipient"
-            type="email"
-            value={recipientEmail}
-            onChange={(e) => setRecipientEmail(e.target.value)}
-            placeholder="Leave blank to seal for yourself"
-          />
+          <label>Who is this capsule for?</label>
+          <div className="tabs" role="radiogroup" aria-label="Capsule recipient">
+            <button
+              type="button"
+              role="radio"
+              aria-checked={sendTo === "self"}
+              className={`tab ${sendTo === "self" ? "active" : ""}`}
+              onClick={() => setSendTo("self")}
+            >
+              For myself
+            </button>
+            <button
+              type="button"
+              role="radio"
+              aria-checked={sendTo === "other"}
+              className={`tab ${sendTo === "other" ? "active" : ""}`}
+              onClick={() => setSendTo("other")}
+            >
+              Someone else
+            </button>
+          </div>
           <span className="hint">
-            If set, they receive an email now and another when the vessel opens.
+            {sendTo === "self"
+              ? "Sealed in your vault — we will email you when it unlocks."
+              : "They will get an email now and another when the capsule unlocks."}
           </span>
         </div>
+
+        {sendTo === "other" && (
+          <div className="field">
+            <label htmlFor="recipient">Recipient Email</label>
+            <input
+              id="recipient"
+              type="email"
+              required
+              value={recipientEmail}
+              onChange={(e) => setRecipientEmail(e.target.value)}
+              placeholder="friend@example.com"
+            />
+          </div>
+        )}
 
         <div className="field">
           <label htmlFor="unlockAt">Unlock Date & Time</label>

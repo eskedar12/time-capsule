@@ -13,7 +13,7 @@ export default function Home({ user }) {
           Letters held by the clock until the exact moment arrives.
         </h1>
         <p className="muted">
-          Write a message, seal up to five photographs inside, and pick a future date.
+          Write a message, add your photographs and choose a date in the future. 
           Nothing leaves the vault until the sand runs out.
         </p>
 
@@ -42,9 +42,6 @@ export default function Home({ user }) {
 
       <div className="hero-visual">
         <HourglassMark size={175} animated />
-        <span className="hint" style={{ marginTop: 10 }}>
-          Server-locked until unlock time
-        </span>
       </div>
     </div>
   );
