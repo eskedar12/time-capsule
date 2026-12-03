@@ -4,7 +4,7 @@ export default function Navbar({ user, onLogout }) {
   return (
     <div className="navbar-wrap">
       <header className="navbar">
-        <Link to={user ? "/dashboard" : "/"} className="brand">
+        <Link to="/" className="brand">
           <span>
             T<span className="brand-colon">:</span>ME
           </span>
