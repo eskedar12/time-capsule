@@ -31,18 +31,23 @@ const email = z
   .email("Enter a valid email address")
   .max(254, "Email is too long");
 
+const nameField = z
+  .string({ error: "Name is required" })
+  .trim()
+  .min(1, "Name is required")
+  .max(60, "Name must be at most 60 characters");
+
+const newPasswordField = (label = "Password") =>
+  z
+    .string({ error: `${label} is required` })
+    .min(8, `${label} must be at least 8 characters`)
+    .max(72, `${label} must be at most 72 characters`);
+
 export const registerSchema = z.object({
-  name: z
-    .string({ error: "Name is required" })
-    .trim()
-    .min(1, "Name is required")
-    .max(60, "Name must be at most 60 characters"),
+  name: nameField,
   email,
   // bcrypt only uses the first 72 bytes, so longer passwords add nothing.
-  password: z
-    .string({ error: "Password is required" })
-    .min(8, "Password must be at least 8 characters")
-    .max(72, "Password must be at most 72 characters"),
+  password: newPasswordField("Password"),
 });
 
 export const loginSchema = z.object({
@@ -51,6 +56,18 @@ export const loginSchema = z.object({
     .string({ error: "Password is required" })
     .min(1, "Password is required")
     .max(72, "Password is too long"),
+});
+
+export const updateNameSchema = z.object({
+  name: nameField,
+});
+
+export const changePasswordSchema = z.object({
+  currentPassword: z
+    .string({ error: "Current password is required" })
+    .min(1, "Current password is required")
+    .max(72, "Password is too long"),
+  newPassword: newPasswordField("New password"),
 });
 
 const YEAR_MS = 365.25 * 24 * 60 * 60 * 1000;

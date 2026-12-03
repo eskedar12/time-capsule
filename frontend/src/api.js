@@ -35,6 +35,16 @@ export async function getMe() {
   return data.user;
 }
 
+export async function updateProfile(payload) {
+  const { data } = await api.patch("/auth/me", payload);
+  return data.user;
+}
+
+export async function changePassword(payload) {
+  const { data } = await api.patch("/auth/password", payload);
+  return data;
+}
+
 export async function listCapsules(type = "mine") {
   const { data } = await api.get("/capsules", { params: { type } });
   return data.capsules;

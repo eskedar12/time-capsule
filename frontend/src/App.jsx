@@ -7,6 +7,7 @@ import Auth from "./pages/Auth";
 import Dashboard from "./pages/Dashboard";
 import CreateCapsule from "./pages/CreateCapsule";
 import CapsuleDetail from "./pages/CapsuleDetail";
+import Profile from "./pages/Profile";
 
 function Protected({ user, checking, children }) {
   if (checking) return <div className="glass-card muted">Checking session...</div>;
@@ -41,7 +42,7 @@ export default function App() {
 
   return (
     <>
-      <Navbar user={user} onLogout={handleLogout} />
+      <Navbar user={user} />
       <main className="container">
         <Routes>
           <Route path="/" element={<Home user={user} />} />
@@ -74,6 +75,14 @@ export default function App() {
             element={
               <Protected user={user} checking={checking}>
                 <CapsuleDetail />
+              </Protected>
+            }
+          />
+          <Route
+            path="/profile"
+            element={
+              <Protected user={user} checking={checking}>
+                <Profile user={user} onUserUpdate={setUser} onLogout={handleLogout} />
               </Protected>
             }
           />

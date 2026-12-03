@@ -1,6 +1,9 @@
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 
-export default function Navbar({ user, onLogout }) {
+export default function Navbar({ user }) {
+  const { pathname } = useLocation();
+  const initial = (user?.name?.trim()?.[0] || "?").toUpperCase();
+
   return (
     <div className="navbar-wrap">
       <header className="navbar">
@@ -13,16 +16,22 @@ export default function Navbar({ user, onLogout }) {
         <nav className="nav-links">
           {user ? (
             <>
-              <span className="nav-user">{user.name}</span>
               <Link to="/dashboard" className="btn btn-ghost btn-sm">
                 Vault
               </Link>
               <Link to="/create" className="btn btn-sm">
                 + Seal Capsule
               </Link>
-              <button type="button" className="btn btn-ghost btn-sm" onClick={onLogout}>
-                Log out
-              </button>
+              <Link
+                to="/profile"
+                className={`profile-pill ${pathname === "/profile" ? "active" : ""}`}
+                title="Open profile"
+              >
+                <span className="avatar-circle" aria-hidden="true">
+                  {initial}
+                </span>
+                <span>{user.name}</span>
+              </Link>
             </>
           ) : (
             <>
