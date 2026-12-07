@@ -36,6 +36,9 @@ export const env = {
   CLOUDINARY_CLOUD_NAME: process.env.CLOUDINARY_CLOUD_NAME || "",
   CLOUDINARY_API_KEY: process.env.CLOUDINARY_API_KEY || "",
   CLOUDINARY_API_SECRET: process.env.CLOUDINARY_API_SECRET || "",
-  EMAIL_API_KEY: process.env.EMAIL_API_KEY || "",
-  EMAIL_FROM: process.env.EMAIL_FROM || "Time Capsule <onboarding@resend.dev>",
+  EMAIL_USER: process.env.EMAIL_USER || "",
+  EMAIL_PASS: process.env.EMAIL_PASS || "",
+  EMAIL_FROM:
+    process.env.EMAIL_FROM ||
+    (process.env.EMAIL_USER ? `Time Capsule <${process.env.EMAIL_USER}>` : ""),
 };

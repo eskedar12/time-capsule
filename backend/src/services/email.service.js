@@ -1,12 +1,22 @@
 import fs from "node:fs";
-import { Resend } from "resend";
+import nodemailer from "nodemailer";
 import { env } from "../config/env.js";
 
-const resend = env.EMAIL_API_KEY ? new Resend(env.EMAIL_API_KEY) : null;
+const emailEnabled = Boolean(env.EMAIL_USER && env.EMAIL_PASS);
 
-if (!resend) {
+const transporter = emailEnabled
+  ? nodemailer.createTransport({
+      service: "gmail",
+      auth: {
+        user: env.EMAIL_USER,
+        pass: env.EMAIL_PASS,
+      },
+    })
+  : null;
+
+if (!transporter) {
   console.warn(
-    "EMAIL_API_KEY is not set: emails will be printed to the console instead of sent."
+    "EMAIL_USER / EMAIL_PASS not set: emails will be printed to the console instead of sent."
   );
 }
 
@@ -41,24 +51,22 @@ const formatUtc = (date) =>
 export const openLink = (token) => `${env.CLIENT_URL}/open/${token}`;
 
 export async function sendEmail({ to, subject, html, text }) {
-  if (!resend) {
-    // Forgetting the key in production must fail loudly, not silently "succeed".
+  if (!transporter) {
+    // Forgetting the credentials in production must fail loudly, not silently "succeed".
     if (env.isProduction) {
-      throw new Error("Email is not configured (EMAIL_API_KEY is missing)");
+      throw new Error("Email is not configured (EMAIL_USER / EMAIL_PASS missing)");
     }
-    console.log(`\n--- EMAIL (not sent, no EMAIL_API_KEY) ---\nTo: ${to}\nSubject: ${subject}\n\n${text}\n------------------------------------------\n`);
+    console.log(`\n--- EMAIL (not sent, no EMAIL_USER/EMAIL_PASS) ---\nTo: ${to}\nSubject: ${subject}\n\n${text}\n------------------------------------------\n`);
     return;
   }
 
-  // Resend reports problems in `error` instead of throwing.
-  const { error } = await resend.emails.send({
+  await transporter.sendMail({
     from: env.EMAIL_FROM,
     to,
     subject,
     html,
     text,
   });
-  if (error) throw new Error(`Resend error: ${error.message}`);
 }
 
 // "Someone sent you a capsule" - sent right when it is created.

@@ -18,7 +18,7 @@ A digital time capsule app. Write a message, add photos, and lock them until a f
 | Backend    | Node.js, Express                                   |
 | Database   | MongoDB Atlas, Mongoose                            |
 | Images     | Cloudinary                                         |
-| Email      | Resend                                             |
+| Email      | Nodemailer (Gmail SMTP)                            |
 | Scheduling | node-cron                                          |
 | Security   | bcryptjs, JWT, helmet, express-rate-limit, zod     |
 | Hosting    | Render (API), Vercel (frontend), MongoDB Atlas     |
