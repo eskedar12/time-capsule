@@ -1,16 +1,25 @@
 import fs from "node:fs";
-import nodemailer from "nodemailer";
 import { env } from "../config/env.js";
 
-// Emails are sent through the Gmail API over HTTPS (port 443).
-// Render's free plan blocks SMTP, so nodemailer's own sending cannot be used there.
-const emailEnabled = Boolean(
-  env.GMAIL_USER && env.GMAIL_CLIENT_ID && env.GMAIL_CLIENT_SECRET && env.GMAIL_REFRESH_TOKEN
-);
+const BREVO_URL = "https://api.brevo.com/v3/smtp/email";
+
+function parseSender(value) {
+  const match = String(value || "").match(/^(.*?)\s*<([^<>]+)>$/);
+  if (match) {
+    return {
+      name: match[1].replace(/^["']|["']$/g, "").trim() || "Time Capsule",
+      email: match[2].trim(),
+    };
+  }
+  return { name: "Time Capsule", email: String(value || "").trim() };
+}
+
+const sender = parseSender(env.EMAIL_FROM);
+const emailEnabled = Boolean(env.EMAIL_API_KEY && sender.email);
 
 if (!emailEnabled) {
   console.warn(
-    "Gmail settings missing (GMAIL_USER / GMAIL_CLIENT_ID / GMAIL_CLIENT_SECRET / GMAIL_REFRESH_TOKEN): emails will be printed to the console instead of sent."
+    "EMAIL_API_KEY or EMAIL_FROM not set: emails will be printed to the console instead of sent."
   );
 }
 
@@ -44,110 +53,37 @@ const formatUtc = (date) =>
 
 export const openLink = (token) => `${env.CLIENT_URL}/open/${token}`;
 
-// ---------------------------------------------------------------------------
-// Gmail API sender
-// ---------------------------------------------------------------------------
-let cachedAccessToken = { value: null, expiresAt: 0 };
-
-// Google access tokens last about an hour. Trade the long-lived refresh token for one.
-async function getGmailAccessToken() {
-  if (cachedAccessToken.value && Date.now() < cachedAccessToken.expiresAt - 60_000) {
-    return cachedAccessToken.value;
-  }
-
-  const response = await fetch("https://oauth2.googleapis.com/token", {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({
-      client_id: env.GMAIL_CLIENT_ID,
-      client_secret: env.GMAIL_CLIENT_SECRET,
-      refresh_token: env.GMAIL_REFRESH_TOKEN,
-      grant_type: "refresh_token",
-    }),
-    signal: AbortSignal.timeout(15_000),
-  });
-  const data = await response.json().catch(() => ({}));
-
-  if (!response.ok || !data.access_token) {
-    if (data.error === "invalid_grant") {
-      throw new Error(
-        "Gmail refresh token is no longer valid. Create a new one and update GMAIL_REFRESH_TOKEN."
-      );
-    }
-    const reason =
-      data.error_description || data.error?.message || data.error || response.status;
-    throw new Error(`Google token error: ${reason}`);
-  }
-
-  cachedAccessToken = {
-    value: data.access_token,
-    expiresAt: Date.now() + (data.expires_in ?? 3600) * 1000,
-  };
-  return cachedAccessToken.value;
-}
-
-// Nodemailer is used here only to write the raw email (headers, UTF-8, HTML + text parts).
-// It sends nothing itself.
-const messageBuilder = nodemailer.createTransport({
-  streamTransport: true,
-  buffer: true,
-  newline: "unix",
-});
-
-// "Capsule App <noreply@...>" -> "Capsule App". Gmail always sends from the Gmail account.
-const displayName = (env.EMAIL_FROM.match(/^\s*"?([^"<]+?)"?\s*</) || [])[1] || "Time Capsule";
-
-async function sendViaGmail({ to, subject, html, text }) {
-  const { message } = await messageBuilder.sendMail({
-    from: { name: displayName, address: env.GMAIL_USER },
-    to,
-    subject,
-    html,
-    text,
-  });
-  const raw = message.toString("base64url");
-
-  for (let attempt = 0; attempt < 2; attempt++) {
-    const accessToken = await getGmailAccessToken();
-    const response = await fetch(
-      "https://gmail.googleapis.com/gmail/v1/users/me/messages/send",
-      {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ raw }),
-        signal: AbortSignal.timeout(20_000),
-      }
-    );
-
-    if (response.ok) return;
-
-    // The cached token may have been revoked early: get a fresh one and try once more.
-    if (response.status === 401 && attempt === 0) {
-      cachedAccessToken = { value: null, expiresAt: 0 };
-      continue;
-    }
-
-    const body = await response.json().catch(() => ({}));
-    throw new Error(
-      `Gmail API error ${response.status}: ${body.error?.message || response.statusText}`
-    );
-  }
-}
-
 export async function sendEmail({ to, subject, html, text }) {
   if (!emailEnabled) {
     // Forgetting the credentials in production must fail loudly, not silently "succeed".
     if (env.isProduction) {
-      throw new Error("Email is not configured (Gmail settings missing)");
+      throw new Error("Email is not configured (EMAIL_API_KEY / EMAIL_FROM missing)");
     }
-    console.log(`\n--- EMAIL (not sent, Gmail settings missing) ---\nTo: ${to}\nSubject: ${subject}\n\n${text}\n------------------------------------------\n`);
+    console.log(`\n--- EMAIL (not sent, no EMAIL_API_KEY/EMAIL_FROM) ---\nTo: ${to}\nSubject: ${subject}\n\n${text}\n------------------------------------------\n`);
     return;
   }
 
-  await sendViaGmail({ to, subject, html, text });
+  const res = await fetch(BREVO_URL, {
+    method: "POST",
+    headers: {
+      accept: "application/json",
+      "content-type": "application/json",
+      "api-key": env.EMAIL_API_KEY,
+    },
+    body: JSON.stringify({
+      sender,
+      to: [{ email: to }],
+      subject,
+      htmlContent: html,
+      textContent: text,
+    }),
+    signal: AbortSignal.timeout(15000),
+  });
+
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw new Error(`Brevo error (${res.status}): ${body.message || res.statusText}`);
+  }
 }
 
 // "Someone sent you a capsule" - sent right when it is created.
