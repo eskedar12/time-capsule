@@ -22,10 +22,3 @@ A digital time capsule app. Write a message, add photos, and lock them until a f
 | Scheduling | node-cron                                          |
 | Security   | bcryptjs, JWT, helmet, express-rate-limit, zod     |
 | Hosting    | Render (API), Vercel (frontend), MongoDB Atlas     |
-
-## Project structure
-
-
-time-capsule/
-├── frontend/    # React frontend
-└── backend/     # Express API, models, cron job, email
