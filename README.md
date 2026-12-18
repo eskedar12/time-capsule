@@ -21,4 +21,4 @@ A digital time capsule app. Write a message, add photos, and lock them until a f
 | Email      | Brevo (HTTP API)                                   |
 | Scheduling | node-cron                                          |
 | Security   | bcryptjs, JWT, helmet, express-rate-limit, zod     |
-| Hosting    | Render (API), Vercel (frontend), MongoDB Atlas     |
+| Hosting    | Render (API), Render(frontend), MongoDB Atlas     |
