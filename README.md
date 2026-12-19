@@ -125,7 +125,7 @@ The app will be available at `http://localhost:5173`.
 | `POST`  | `/api/capsules`             | Create a capsule (multipart form with photos)        |
 | `GET`   | `/api/capsules`             | List capsules (`mine`, `sent`, `received`; redacted) |
 | `GET`   | `/api/capsules/:id`         | Get a capsule (content returned only if unlocked)    |
-| `GET`   | `/api/capsules/open/:token` | Open a capsule by public token (if unlocked)         |
+| `GET`   | `/api/capsules/open/:token`     | Open a capsule by email token (verified recipient)   |
 
 ## Deployment (Render)
 
