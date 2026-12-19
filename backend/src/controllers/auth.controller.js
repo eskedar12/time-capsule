@@ -1,15 +1,29 @@
+import crypto from "node:crypto";
 import bcrypt from "bcryptjs";
 import User from "../models/User.js";
+import { sendVerificationEmail } from "../services/email.service.js";
 import { ApiError } from "../utils/ApiError.js";
 import { signToken } from "../utils/generateToken.js";
 
 // Used so a login for an unknown email takes as long as one for a real email.
 const DUMMY_HASH = bcrypt.hashSync("not-a-real-password", 12);
+const VERIFICATION_TTL_MS = 24 * 60 * 60 * 1000;
+
+const hashToken = (token) =>
+  crypto.createHash("sha256").update(token).digest("hex");
+
+function issueVerificationToken(user) {
+  const rawToken = crypto.randomBytes(32).toString("hex");
+  user.emailVerifyTokenHash = hashToken(rawToken);
+  user.emailVerifyExpiresAt = new Date(Date.now() + VERIFICATION_TTL_MS);
+  return rawToken;
+}
 
 const publicUser = (user) => ({
   id: user.id,
   name: user.name,
   email: user.email,
+  emailVerified: Boolean(user.emailVerified),
   createdAt: user.createdAt,
 });
 
@@ -20,7 +34,21 @@ export async function register(req, res) {
     throw new ApiError(409, "An account with this email already exists");
   }
 
-  const user = await User.create({ name, email, password });
+  const user = new User({ name, email, password, emailVerified: false });
+  const verifyToken = issueVerificationToken(user);
+  await user.save();
+
+  // Best effort on signup: await so it completes before response; user can still send again from app.
+  try {
+    await sendVerificationEmail({
+      to: user.email,
+      name: user.name,
+      token: verifyToken,
+    });
+  } catch (error) {
+    console.error("Could not send verification email:", error.message);
+  }
+
   res.status(201).json({ token: signToken(user._id), user: publicUser(user) });
 }
 
@@ -45,6 +73,45 @@ export async function login(req, res) {
 
 export function me(req, res) {
   res.json({ user: publicUser(req.user) });
+}
+
+export async function verifyEmail(req, res) {
+  const tokenHash = hashToken(req.body.token);
+  const user = await User.findOne({
+    emailVerifyTokenHash: tokenHash,
+    emailVerifyExpiresAt: { $gt: new Date() },
+  });
+
+  if (!user) {
+    throw new ApiError(400, "This verification link is invalid or has expired");
+  }
+
+  user.emailVerified = true;
+  user.emailVerifyTokenHash = null;
+  user.emailVerifyExpiresAt = null;
+  await user.save();
+
+  res.json({ message: "Email verified successfully", user: publicUser(user) });
+}
+
+export async function resendVerification(req, res) {
+  if (req.user.emailVerified) {
+    return res.json({
+      message: "Your email is already verified",
+      user: publicUser(req.user),
+    });
+  }
+
+  const verifyToken = issueVerificationToken(req.user);
+  await req.user.save();
+
+  await sendVerificationEmail({
+    to: req.user.email,
+    name: req.user.name,
+    token: verifyToken,
+  });
+
+  res.json({ message: "Verification email sent" });
 }
 
 export async function updateProfile(req, res) {

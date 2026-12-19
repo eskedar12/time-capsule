@@ -2,7 +2,7 @@
 
 A digital time capsule app. Write a message, attach photos, and lock them until a future date. Seal a capsule for yourself or send one to someone else—they can't open it until the unlock date arrives, and they receive an email when it is sealed and when it unlocks.
 
-**Live demo:** https://time-capsule-ffxm.onrender.com
+**Live demo:** https://time-capsule-dfw5.onrender.com/
 
 ## Screenshots
 
@@ -29,7 +29,7 @@ A digital time capsule app. Write a message, attach photos, and lock them until 
 | ---------- | -------------------------------------------------- |
 | Frontend   | React (Vite), React Router, Axios                  |
 | Backend    | Node.js, Express                                   |
-| Database   | MongoDB Atlas, Mongoose                            |
+| Database   | MongoDB Atlas                          |
 | Images     | Cloudinary (authenticated delivery + signed URLs)  |
 | Email      | Brevo (HTTP API)                                   |
 | Scheduling | node-cron                                          |
@@ -44,15 +44,6 @@ time-capsule/
 ├── frontend/    # React + Vite frontend
 └── docs/        # Screenshots used in this README
 ```
-
-## Getting started
-
-### Prerequisites
-
-- Node.js 18+
-- A [MongoDB Atlas](https://www.mongodb.com/atlas) cluster
-- A [Cloudinary](https://cloudinary.com/) account
-- A [Brevo](https://www.brevo.com/) account (with a verified sender email and v3 API key)
 
 ### 1. Clone the repository
 

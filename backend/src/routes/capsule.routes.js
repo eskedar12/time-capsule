@@ -12,8 +12,8 @@ import { tokenLimiter, createCapsuleLimiter } from "../middleware/rateLimiter.js
 
 const router = Router();
 
-// Public: the link in the recipient's email. Must come before "/:id".
-router.get("/open/:token", tokenLimiter, openByToken);
+// Recipient email link. Requires login and verified email (or sender). Must come before "/:id".
+router.get("/open/:token", protect, tokenLimiter, openByToken);
 
 // Order matters: log in -> limit -> read the upload -> validate the text fields.
 router.post(

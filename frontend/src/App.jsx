@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { Navigate, Route, Routes } from "react-router-dom";
+import { useCallback, useEffect, useState } from "react";
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { getMe } from "./api";
 import Navbar from "./components/Navbar";
 import Home from "./pages/Home";
@@ -8,10 +8,12 @@ import Dashboard from "./pages/Dashboard";
 import CreateCapsule from "./pages/CreateCapsule";
 import CapsuleDetail from "./pages/CapsuleDetail";
 import Profile from "./pages/Profile";
+import VerifyEmail from "./pages/VerifyEmail";
 
 function Protected({ user, checking, children }) {
+  const location = useLocation();
   if (checking) return <div className="glass-card muted">Checking session...</div>;
-  if (!user) return <Navigate to="/login" replace />;
+  if (!user) return <Navigate to="/login" state={{ from: location.pathname }} replace />;
   return children;
 }
 
@@ -30,6 +32,19 @@ export default function App() {
       .finally(() => setChecking(false));
   }, []);
 
+  const refreshUser = useCallback(() => {
+    if (!localStorage.getItem("token")) return;
+    getMe()
+      .then((u) => setUser(u))
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    if (!user || user.emailVerified) return;
+    window.addEventListener("focus", refreshUser);
+    return () => window.removeEventListener("focus", refreshUser);
+  }, [user?.emailVerified, refreshUser]);
+
   function handleAuth(token, authedUser) {
     localStorage.setItem("token", token);
     setUser(authedUser);
@@ -38,6 +53,10 @@ export default function App() {
   function handleLogout() {
     localStorage.removeItem("token");
     setUser(null);
+  }
+
+  function handleVerified(verifiedUser) {
+    setUser((prev) => (prev && prev.id === verifiedUser.id ? verifiedUser : prev));
   }
 
   return (
@@ -58,7 +77,7 @@ export default function App() {
             path="/dashboard"
             element={
               <Protected user={user} checking={checking}>
-                <Dashboard />
+                <Dashboard user={user} onRefreshUser={refreshUser} />
               </Protected>
             }
           />
@@ -86,7 +105,18 @@ export default function App() {
               </Protected>
             }
           />
-          <Route path="/open/:token" element={<CapsuleDetail publicView />} />
+          <Route
+            path="/open/:token"
+            element={
+              <Protected user={user} checking={checking}>
+                <CapsuleDetail publicView />
+              </Protected>
+            }
+          />
+          <Route
+            path="/verify-email/:token"
+            element={<VerifyEmail user={user} onVerified={handleVerified} />}
+          />
           <Route
             path="*"
             element={
