@@ -2,7 +2,7 @@
 
 A digital time capsule app. Write a message, attach photos, and lock them until a future date. Seal a capsule for yourself or send one to someone else—they can't open it until the unlock date arrives, and they receive an email when it is sealed and when it unlocks.
 
-**Live demo:** https://time-capsule-ffxm.onrender.com
+**Live demo:** https://time-capsule-dfw5.onrender.com/
 
 ## Screenshots
 
