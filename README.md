@@ -115,8 +115,10 @@ The app will be available at `http://localhost:5173`.
 | Method  | Endpoint                    | Description                                          |
 | ------- | --------------------------- | ---------------------------------------------------- |
 | `GET`   | `/api/health`               | Health check                                         |
-| `POST`  | `/api/auth/register`        | Create an account                                    |
-| `POST`  | `/api/auth/login`           | Log in and receive a JWT                             |
+| `POST`  | `/api/auth/register`            | Create an account and send verification email        |
+| `POST`  | `/api/auth/login`               | Log in and receive a JWT                             |
+| `POST`  | `/api/auth/verify-email`        | Verify an email address using the email token        |
+| `POST`  | `/api/auth/resend-verification` | Resend the email verification link                   |
 | `GET`   | `/api/auth/me`              | Get current user                                     |
 | `PATCH` | `/api/auth/me`              | Update display name                                  |
 | `PATCH` | `/api/auth/password`        | Change password                                      |
