@@ -1,0 +1,9 @@
+process.env.NODE_ENV = "test";
+process.env.MONGO_URI = "mongodb://127.0.0.1:27017/time-capsule-test";
+process.env.JWT_SECRET = "test-secret-at-least-16-chars";
+process.env.CLIENT_URL = "http://localhost:5173";
+process.env.CLOUDINARY_CLOUD_NAME = "demo-cloud";
+process.env.CLOUDINARY_API_KEY = "123456789012345";
+process.env.CLOUDINARY_API_SECRET = "test-cloudinary-secret-key";
+process.env.EMAIL_API_KEY = "";
+process.env.EMAIL_FROM = "";
