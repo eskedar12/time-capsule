@@ -45,6 +45,16 @@ export async function changePassword(payload) {
   return data;
 }
 
+export async function verifyEmail(token) {
+  const { data } = await api.post("/auth/verify-email", { token });
+  return data;
+}
+
+export async function resendVerification() {
+  const { data } = await api.post("/auth/resend-verification");
+  return data;
+}
+
 export async function listCapsules(type = "mine") {
   const { data } = await api.get("/capsules", { params: { type } });
   return data.capsules;

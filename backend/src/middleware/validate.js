@@ -70,6 +70,13 @@ export const changePasswordSchema = z.object({
   newPassword: newPasswordField("New password"),
 });
 
+export const verifyEmailSchema = z.object({
+  token: z
+    .string({ error: "Verification token is required" })
+    .trim()
+    .regex(/^[a-f0-9]{64}$/, "This verification link is invalid or has expired"),
+});
+
 const YEAR_MS = 365.25 * 24 * 60 * 60 * 1000;
 
 export const createCapsuleSchema = z.object({

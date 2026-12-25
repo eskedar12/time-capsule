@@ -66,6 +66,11 @@ export async function listCapsules(req, res) {
     throw new ApiError(400, "type must be mine, sent or received");
   }
 
+  // Prevent unverified accounts from listing capsules addressed to someone else's email.
+  if (type === "received" && !req.user.emailVerified) {
+    throw new ApiError(403, "Verify your email address to view received capsules");
+  }
+
   const capsules = await Capsule.find(filters[type])
     .sort({ unlockAt: 1 })
     .limit(200)
@@ -93,7 +98,7 @@ export async function getCapsule(req, res) {
   res.json({ capsule: await presentCapsule(capsule, req.user.id) });
 }
 
-// GET /api/capsules/open/:token  (public: used by the link in the email)
+// GET /api/capsules/open/:token  (link in the email; requires login + verified recipient)
 export async function openByToken(req, res) {
   if (!ACCESS_TOKEN.test(req.params.token)) {
     throw new ApiError(404, "Capsule not found");
@@ -104,5 +109,16 @@ export async function openByToken(req, res) {
     .lean();
   if (!capsule) throw new ApiError(404, "Capsule not found");
 
-  res.json({ capsule: await presentCapsule(capsule) });
+  const senderId = capsule.sender?._id ?? capsule.sender;
+  const isSender = String(senderId) === String(req.user._id);
+  const isRecipient = capsule.recipientEmail === req.user.email;
+
+  if (!isSender && !isRecipient) {
+    throw new ApiError(404, "Capsule not found");
+  }
+  if (!isSender && !req.user.emailVerified) {
+    throw new ApiError(403, "Verify your email address to open this capsule");
+  }
+
+  res.json({ capsule: await presentCapsule(capsule, req.user.id) });
 }

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { getCapsule, getErrorMessage, openCapsuleByToken } from "../api";
+import { getCapsule, getErrorMessage, openCapsuleByToken, resendVerification } from "../api";
 import Countdown from "../components/Countdown";
 import HourglassMark from "../components/HourglassMark";
 
@@ -9,20 +9,36 @@ export default function CapsuleDetail({ publicView = false }) {
   const [capsule, setCapsule] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [needsVerification, setNeedsVerification] = useState(false);
+  const [resendState, setResendState] = useState({ sending: false, text: "", ok: false });
 
   const load = useCallback(async () => {
     setError("");
+    setNeedsVerification(false);
     try {
       const data = publicView
         ? await openCapsuleByToken(token)
         : await getCapsule(id);
       setCapsule(data);
     } catch (err) {
+      if (err.response?.status === 403) {
+        setNeedsVerification(true);
+      }
       setError(getErrorMessage(err));
     } finally {
       setLoading(false);
     }
   }, [id, token, publicView]);
+
+  async function handleResend() {
+    setResendState({ sending: true, text: "", ok: false });
+    try {
+      const data = await resendVerification();
+      setResendState({ sending: false, text: data.message || "Verification email sent.", ok: true });
+    } catch (err) {
+      setResendState({ sending: false, text: getErrorMessage(err), ok: false });
+    }
+  }
 
   useEffect(() => {
     setLoading(true);
@@ -35,11 +51,34 @@ export default function CapsuleDetail({ publicView = false }) {
 
   if (error || !capsule) {
     return (
-      <div className="glass-card stack">
-        <div className="error-box">{error || "Capsule not found."}</div>
-        <div>
-          <Link to={publicView ? "/" : "/dashboard"} className="btn btn-ghost">
-            Go back
+      <div className="glass-card stack" style={{ alignItems: "flex-start" }}>
+        {needsVerification && (
+          <span className="badge locked">
+            <span className="badge-dot" />
+            Email verification required
+          </span>
+        )}
+        <div className="error-box" style={{ width: "100%" }}>
+          {error || "Capsule not found."}
+        </div>
+        {resendState.text && (
+          <div className={resendState.ok ? "success-box" : "error-box"} style={{ width: "100%" }}>
+            {resendState.text}
+          </div>
+        )}
+        <div className="nav-links">
+          {needsVerification && (
+            <button
+              type="button"
+              className="btn"
+              onClick={handleResend}
+              disabled={resendState.sending}
+            >
+              {resendState.sending ? "Sending..." : "Send verification email"}
+            </button>
+          )}
+          <Link to="/dashboard" className="btn btn-ghost">
+            Go to Vault
           </Link>
         </div>
       </div>

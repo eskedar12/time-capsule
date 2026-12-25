@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
-import { changePassword, getErrorMessage, updateProfile } from "../api";
+import { changePassword, getErrorMessage, resendVerification, updateProfile } from "../api";
 
 export default function Profile({ user, onUserUpdate, onLogout }) {
   const [name, setName] = useState(user.name);
   const [nameStatus, setNameStatus] = useState({ type: "", text: "" });
   const [savingName, setSavingName] = useState(false);
+
+  const [verifyStatus, setVerifyStatus] = useState({ sending: false, type: "", text: "" });
 
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -51,6 +53,16 @@ export default function Profile({ user, onUserUpdate, onLogout }) {
       setPassStatus({ type: "err", text: getErrorMessage(err) });
     } finally {
       setSavingPass(false);
+    }
+  }
+
+  async function handleResend() {
+    setVerifyStatus({ sending: true, type: "", text: "" });
+    try {
+      const data = await resendVerification();
+      setVerifyStatus({ sending: false, type: "ok", text: data.message || "Verification email sent." });
+    } catch (err) {
+      setVerifyStatus({ sending: false, type: "err", text: getErrorMessage(err) });
     }
   }
 
@@ -105,9 +117,38 @@ export default function Profile({ user, onUserUpdate, onLogout }) {
             </div>
 
             <div className="field">
-              <label htmlFor="profile-email">Email</label>
+              <div className="field-head">
+                <label htmlFor="profile-email">Email</label>
+                <span className={`badge ${user.emailVerified ? "unlocked" : "locked"}`}>
+                  <span className="badge-dot" />
+                  {user.emailVerified ? "Verified" : "Unverified"}
+                </span>
+              </div>
               <input id="profile-email" type="email" value={user.email} disabled />
-              <span className="hint">Email cannot be changed.</span>
+              {!user.emailVerified ? (
+                <div className="stack-sm">
+                  <span className="hint">
+                    Verify your email to view capsules sent to you.
+                  </span>
+                  <div>
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-sm"
+                      onClick={handleResend}
+                      disabled={verifyStatus.sending}
+                    >
+                      {verifyStatus.sending ? "Sending..." : "Send verification email"}
+                    </button>
+                  </div>
+                  {verifyStatus.text && (
+                    <div className={verifyStatus.type === "ok" ? "success-box" : "error-box"}>
+                      {verifyStatus.text}
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <span className="hint">Email cannot be changed.</span>
+              )}
             </div>
 
             <div>

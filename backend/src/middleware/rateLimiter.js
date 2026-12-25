@@ -33,3 +33,11 @@ export const createCapsuleLimiter = make({
   limit: 15,
   keyGenerator: (req) => req.user.id,
 });
+
+export const verifyEmailLimiter = make({ windowMs: 15 * MINUTE, limit: 20 });
+
+export const resendVerificationLimiter = make({
+  windowMs: 15 * MINUTE,
+  limit: 5,
+  keyGenerator: (req) => req.user.id,
+});

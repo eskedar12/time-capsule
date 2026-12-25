@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { getErrorMessage, listCapsules } from "../api";
+import { getErrorMessage, listCapsules, resendVerification } from "../api";
 
 const TABS = [
   { key: "mine", label: "My Capsules" },
@@ -8,13 +8,26 @@ const TABS = [
   { key: "received", label: "Received" },
 ];
 
-export default function Dashboard() {
+export default function Dashboard({ user, onRefreshUser }) {
   const [tab, setTab] = useState("mine");
   const [capsules, setCapsules] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [resendState, setResendState] = useState({ sending: false, text: "", ok: false });
+
+  const needsVerification = !user?.emailVerified;
+  const blockedReceived = tab === "received" && needsVerification;
 
   useEffect(() => {
+    setCapsules([]);
+
+    if (blockedReceived) {
+      setLoading(false);
+      setError("");
+      onRefreshUser?.();
+      return;
+    }
+
     let active = true;
     setLoading(true);
     setError("");
@@ -24,7 +37,12 @@ export default function Dashboard() {
         if (active) setCapsules(data);
       })
       .catch((err) => {
-        if (active) setError(getErrorMessage(err));
+        if (!active) return;
+        setCapsules([]);
+        if (err.response?.status === 403) {
+          onRefreshUser?.();
+        }
+        setError(getErrorMessage(err));
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -33,7 +51,18 @@ export default function Dashboard() {
     return () => {
       active = false;
     };
-  }, [tab]);
+  }, [tab, blockedReceived]);
+
+  async function handleResend() {
+    setResendState({ sending: true, text: "", ok: false });
+    try {
+      const data = await resendVerification();
+      if (data.user) onRefreshUser?.();
+      setResendState({ sending: false, text: data.message || "Verification email sent.", ok: true });
+    } catch (err) {
+      setResendState({ sending: false, text: getErrorMessage(err), ok: false });
+    }
+  }
 
   return (
     <div className="stack">
@@ -48,6 +77,32 @@ export default function Dashboard() {
           + Seal Capsule
         </Link>
       </div>
+
+      {needsVerification && (
+        <div className="glass-card stack" style={{ padding: "18px 22px" }}>
+          <div className="row">
+            <div className="stack-sm">
+              <strong>Verify your email to unlock Received capsules</strong>
+              <span className="hint">
+                Confirm <strong>{user?.email}</strong> to view capsules sent to you.
+              </span>
+            </div>
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              onClick={handleResend}
+              disabled={resendState.sending}
+            >
+              {resendState.sending ? "Sending..." : "Send verification email"}
+            </button>
+          </div>
+          {resendState.text && (
+            <div className={resendState.ok ? "success-box" : "error-box"}>
+              {resendState.text}
+            </div>
+          )}
+        </div>
+      )}
 
       <div className="tabs" role="tablist">
         {TABS.map((t) => (
@@ -66,9 +121,27 @@ export default function Dashboard() {
 
       {error && <div className="error-box">{error}</div>}
 
-      {loading ? (
+      {blockedReceived ? (
+        <div className="glass-card stack" style={{ alignItems: "flex-start" }}>
+          <span className="badge locked">
+            <span className="badge-dot" />
+            Email verification required
+          </span>
+          <p className="muted">
+            Verify <strong>{user?.email}</strong> first so we know capsules sent to this address belong to you.
+          </p>
+          <button
+            type="button"
+            className="btn"
+            onClick={handleResend}
+            disabled={resendState.sending}
+          >
+            {resendState.sending ? "Sending..." : "Send verification email"}
+          </button>
+        </div>
+      ) : loading ? (
         <div className="glass-card muted">Opening vault...</div>
-      ) : capsules.length === 0 ? (
+      ) : error ? null : capsules.length === 0 ? (
         <div className="glass-card stack" style={{ alignItems: "flex-start" }}>
           <p className="muted">No capsules in this collection yet.</p>
           <Link to="/create" className="btn btn-ghost">
