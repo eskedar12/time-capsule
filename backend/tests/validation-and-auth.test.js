@@ -100,6 +100,6 @@ describe("Auth guards & capsule validation", () => {
     expect(badId.status).toBe(404);
 
     const badToken = await request(app).get("/api/capsules/open/short-token");
-    expect(badToken.status).toBe(404);
+    expect(badToken.status).toBe(401);
   });
 });
