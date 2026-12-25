@@ -30,8 +30,19 @@ const publicUser = (user) => ({
 export async function register(req, res) {
   const { name, email, password } = req.body;
 
-  if (await User.exists({ email })) {
-    throw new ApiError(409, "An account with this email already exists");
+  const existing = await User.findOne({ email });
+  if (existing) {
+    if (existing.emailVerified) {
+      throw new ApiError(409, "An account with this email already exists");
+    }
+    // Replace unverified accounts with a brand-new _id so any prior JWT is invalidated.
+    const removed = await User.deleteOne({
+      _id: existing._id,
+      emailVerified: false,
+    });
+    if (removed.deletedCount === 0) {
+      throw new ApiError(409, "An account with this email already exists");
+    }
   }
 
   const user = new User({ name, email, password, emailVerified: false });

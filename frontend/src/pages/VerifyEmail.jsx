@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { getErrorMessage, verifyEmail } from "../api";
 
@@ -6,27 +6,31 @@ export default function VerifyEmail({ user, onVerified }) {
   const { token } = useParams();
   const [status, setStatus] = useState("loading"); // "loading" | "ok" | "err"
   const [message, setMessage] = useState("");
+  const attemptedTokenRef = useRef(null);
 
   useEffect(() => {
-    let active = true;
+    // Prevent React StrictMode's double effect in dev from consuming the token twice.
+    if (attemptedTokenRef.current === token) return;
+    attemptedTokenRef.current = token;
+
+    if (user?.emailVerified) {
+      setStatus("ok");
+      setMessage("Your email is already verified.");
+      return;
+    }
+
     setStatus("loading");
 
     verifyEmail(token)
       .then((data) => {
-        if (!active) return;
         setStatus("ok");
         setMessage(data.message || "Email verified successfully.");
         if (data.user) onVerified?.(data.user);
       })
       .catch((err) => {
-        if (!active) return;
         setStatus("err");
         setMessage(getErrorMessage(err));
       });
-
-    return () => {
-      active = false;
-    };
   }, [token]);
 
   return (
@@ -62,14 +66,17 @@ export default function VerifyEmail({ user, onVerified }) {
       {status === "err" && (
         <>
           <h1 className="serif" style={{ fontSize: "2rem" }}>
-            Verification failed
+            Link already used or expired
           </h1>
-          <div className="error-box">{message}</div>
+          <div className="error-box">
+            This verification link was already used or has expired.
+          </div>
           <p className="muted">
             {user
-              ? "You can request a fresh verification link from your Vault or Profile."
-              : "Log in to your account to request a new verification link."}
+              ? "If your email isn't verified yet, you can send a fresh link from your Vault or Profile."
+              : "If you already verified your email, try logging in. Otherwise, log in to send a new link."}
           </p>
+          <p className="hint">{message}</p>
           <div>
             <Link to={user ? "/dashboard" : "/login"} className="btn btn-ghost">
               {user ? "Go to Vault" : "Log in"}
