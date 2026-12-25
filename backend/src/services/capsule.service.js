@@ -8,10 +8,11 @@ const sameId = (a, b) => String(a) === String(b);
 export const isLocked = (capsule) =>
   new Date(capsule.unlockAt).getTime() > Date.now();
 
-// Only the sender, or the person the capsule was addressed to, may look at it.
+// Only the sender, or a verified recipient the capsule was addressed to, may look at it.
 export function canAccess(capsule, user) {
   const senderId = capsule.sender?._id ?? capsule.sender;
-  return sameId(senderId, user._id) || capsule.recipientEmail === user.email;
+  if (sameId(senderId, user._id)) return true;
+  return Boolean(user.emailVerified) && capsule.recipientEmail === user.email;
 }
 
 // Safe-to-share fields only. Contains no message and no photos.

@@ -13,6 +13,9 @@ const userSchema = new mongoose.Schema(
     },
     // Holds the bcrypt hash, never the real password. Hidden from queries by default.
     password: { type: String, required: true, minlength: 8, select: false },
+    emailVerified: { type: Boolean, default: false },
+    emailVerifyTokenHash: { type: String, select: false, default: null },
+    emailVerifyExpiresAt: { type: Date, select: false, default: null },
   },
   { timestamps: true }
 );

@@ -29,6 +29,7 @@ const loadTemplate = (name) =>
 const templates = {
   received: loadTemplate("capsuleReceived.html"),
   unlocked: loadTemplate("capsuleUnlocked.html"),
+  verify: loadTemplate("verifyEmail.html"),
 };
 
 // Titles and names come from users, so they must never be able to inject HTML.
@@ -52,6 +53,7 @@ const formatUtc = (date) =>
   }).format(new Date(date))} UTC`;
 
 export const openLink = (token) => `${env.CLIENT_URL}/open/${token}`;
+export const verifyEmailLink = (token) => `${env.CLIENT_URL}/verify-email/${token}`;
 
 export async function sendEmail({ to, subject, html, text }) {
   if (!emailEnabled) {
@@ -106,5 +108,16 @@ export async function sendCapsuleUnlockedEmail({ to, fromLine, title, token }) {
     subject: oneLine(`Your time capsule "${title}" is ready to open`),
     html: render(templates.unlocked, { fromLine, title, link }),
     text: `A time capsule from ${fromLine} called "${title}" is ready to open.\n\nOpen it here: ${link}`,
+  });
+}
+
+// Sent on signup (and on resend) so only real inbox owners can view received capsules.
+export async function sendVerificationEmail({ to, name, token }) {
+  const link = verifyEmailLink(token);
+  await sendEmail({
+    to,
+    subject: "Verify your Time Capsule email",
+    html: render(templates.verify, { name, link }),
+    text: `Hi ${name},\n\nVerify your email address to view capsules sent to you.\n\nOpen this link within 24 hours: ${link}`,
   });
 }

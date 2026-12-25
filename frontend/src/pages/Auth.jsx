@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { getErrorMessage, loginUser, registerUser } from "../api";
 
 export default function Auth({ mode, onAuth }) {
   const isRegister = mode === "register";
   const navigate = useNavigate();
+  const location = useLocation();
+  const from = location.state?.from || "/dashboard";
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -26,7 +28,7 @@ export default function Auth({ mode, onAuth }) {
         ? await registerUser({ name, email, password })
         : await loginUser({ email, password });
       onAuth(data.token, data.user);
-      navigate("/dashboard");
+      navigate(from, { replace: true });
     } catch (err) {
       setError(getErrorMessage(err));
     } finally {
@@ -46,10 +48,20 @@ export default function Auth({ mode, onAuth }) {
       </div>
 
       <div className="tabs">
-        <Link to="/login" className={`tab ${!isRegister ? "active" : ""}`} style={{ textDecoration: "none" }}>
+        <Link
+          to="/login"
+          state={location.state}
+          className={`tab ${!isRegister ? "active" : ""}`}
+          style={{ textDecoration: "none" }}
+        >
           Log in
         </Link>
-        <Link to="/register" className={`tab ${isRegister ? "active" : ""}`} style={{ textDecoration: "none" }}>
+        <Link
+          to="/register"
+          state={location.state}
+          className={`tab ${isRegister ? "active" : ""}`}
+          style={{ textDecoration: "none" }}
+        >
           Sign up
         </Link>
       </div>
