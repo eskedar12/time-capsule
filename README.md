@@ -137,7 +137,7 @@ Both the API and the frontend are hosted on **Render**:
   - Build Command: `npm install`
   - Start Command: `npm start`
   - Set `NODE_ENV=production`, `CLIENT_URL` to your Render frontend URL, and the remaining variables from `backend/.env.example`
-  - **Keep-alive for unlock emails (free tier):** Render sleeps free web services after ~15 minutes idle, which pauses the `node-cron` unlock scheduler. Set up a free external monitor (e.g. UptimeRobot or cron-job.org) to send a `GET` request to `https://<your-render-api>.onrender.com/api/health` every 5–10 minutes.
+  - **Keep-alive for unlock emails (free tier):** Render sleeps free web services after ~15 minutes idle, which pauses the `node-cron` unlock scheduler. An **UptimeRobot** monitor pings `GET /api/health` every 5 minutes to keep the service awake.
 - **Frontend (Render Static Site):**
   - Root Directory: `frontend`
   - Build Command: `npm install && npm run build`
