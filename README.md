@@ -29,7 +29,7 @@ A digital time capsule app. Write a message, attach photos, and lock them until 
 | ---------- | -------------------------------------------------- |
 | Frontend   | React (Vite), React Router, Axios                  |
 | Backend    | Node.js, Express                                   |
-| Database   | MongoDB Atlas                          |
+| Database   | MongoDB Atlas, Mongoose                            |
 | Images     | Cloudinary (authenticated delivery + signed URLs)  |
 | Email      | Brevo (HTTP API)                                   |
 | Scheduling | node-cron                                          |
@@ -44,6 +44,15 @@ time-capsule/
 ├── frontend/    # React + Vite frontend
 └── docs/        # Screenshots used in this README
 ```
+
+## Getting started
+
+### Prerequisites
+
+- Node.js 18+
+- A [MongoDB Atlas](https://www.mongodb.com/atlas) cluster
+- A [Cloudinary](https://cloudinary.com/) account
+- A [Brevo](https://www.brevo.com/) account (with a verified sender email and v3 API key)
 
 ### 1. Clone the repository
 
@@ -128,6 +137,7 @@ Both the API and the frontend are hosted on **Render**:
   - Build Command: `npm install`
   - Start Command: `npm start`
   - Set `NODE_ENV=production`, `CLIENT_URL` to your Render frontend URL, and the remaining variables from `backend/.env.example`
+  - **Keep-alive for unlock emails (free tier):** Render sleeps free web services after ~15 minutes idle, which pauses the `node-cron` unlock scheduler. Set up a free external monitor (e.g. UptimeRobot or cron-job.org) to send a `GET` request to `https://<your-render-api>.onrender.com/api/health` every 5–10 minutes.
 - **Frontend (Render Static Site):**
   - Root Directory: `frontend`
   - Build Command: `npm install && npm run build`
