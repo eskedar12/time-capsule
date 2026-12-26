@@ -1,14 +1,23 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
-import { getCapsule, getErrorMessage, openCapsuleByToken, resendVerification } from "../api";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import {
+  deleteCapsule,
+  getCapsule,
+  getErrorMessage,
+  openCapsuleByToken,
+  resendVerification,
+} from "../api";
 import Countdown from "../components/Countdown";
 import HourglassMark from "../components/HourglassMark";
 
 export default function CapsuleDetail({ publicView = false }) {
   const { id, token } = useParams();
+  const navigate = useNavigate();
   const [capsule, setCapsule] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
   const [needsVerification, setNeedsVerification] = useState(false);
   const [resendState, setResendState] = useState({ sending: false, text: "", ok: false });
 
@@ -37,6 +46,23 @@ export default function CapsuleDetail({ publicView = false }) {
       setResendState({ sending: false, text: data.message || "Verification email sent.", ok: true });
     } catch (err) {
       setResendState({ sending: false, text: getErrorMessage(err), ok: false });
+    }
+  }
+
+  async function handleDelete() {
+    const confirmed = window.confirm(
+      `Are you sure you want to delete "${capsule.title}"? This cannot be undone.`
+    );
+    if (!confirmed) return;
+
+    setDeleteError("");
+    setDeleting(true);
+    try {
+      await deleteCapsule(capsule.id);
+      navigate("/dashboard", { replace: true });
+    } catch (err) {
+      setDeleteError(getErrorMessage(err));
+      setDeleting(false);
     }
   }
 
@@ -92,12 +118,26 @@ export default function CapsuleDetail({ publicView = false }) {
           <span className="badge-dot" />
           {capsule.isLocked ? "Sealed" : "Unlocked"}
         </span>
-        {!publicView && (
-          <Link to="/dashboard" className="btn btn-ghost btn-sm">
-            ← Vault
-          </Link>
-        )}
+        <div className="nav-links">
+          {capsule.isSender && (
+            <button
+              type="button"
+              className="btn btn-danger btn-sm"
+              onClick={handleDelete}
+              disabled={deleting}
+            >
+              {deleting ? "Deleting..." : "Delete"}
+            </button>
+          )}
+          {!publicView && (
+            <Link to="/dashboard" className="btn btn-ghost btn-sm">
+              ← Vault
+            </Link>
+          )}
+        </div>
       </div>
+
+      {deleteError && <div className="error-box">{deleteError}</div>}
 
       <div className="stack-sm">
         <h1 className="serif" style={{ fontSize: "2.2rem" }}>

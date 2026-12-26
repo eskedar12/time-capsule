@@ -4,6 +4,7 @@ import {
   listCapsules,
   getCapsule,
   openByToken,
+  deleteCapsule,
 } from "../controllers/capsule.controller.js";
 import { protect } from "../middleware/auth.js";
 import { validate, createCapsuleSchema } from "../middleware/validate.js";
@@ -27,5 +28,6 @@ router.post(
 
 router.get("/", protect, listCapsules);
 router.get("/:id", protect, getCapsule);
+router.delete("/:id", protect, deleteCapsule);
 
 export default router;

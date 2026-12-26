@@ -124,8 +124,9 @@ The app will be available at `http://localhost:5173`.
 | `PATCH` | `/api/auth/password`        | Change password                                      |
 | `POST`  | `/api/capsules`             | Create a capsule (multipart form with photos)        |
 | `GET`   | `/api/capsules`             | List capsules (`mine`, `sent`, `received`; redacted) |
-| `GET`   | `/api/capsules/:id`         | Get a capsule (content returned only if unlocked)    |
-| `GET`   | `/api/capsules/open/:token`     | Open a capsule by email token (verified recipient)   |
+| `GET`    | `/api/capsules/:id`             | Get a capsule (content returned only if unlocked)    |
+| `DELETE` | `/api/capsules/:id`             | Delete a capsule permanently (sender only)           |
+| `GET`    | `/api/capsules/open/:token`     | Open a capsule by email token (verified recipient)   |
 
 ## Deployment (Render)
 

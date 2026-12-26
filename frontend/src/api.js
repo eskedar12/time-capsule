@@ -74,3 +74,8 @@ export async function createCapsule(formData) {
   const { data } = await api.post("/capsules", formData);
   return data.capsule;
 }
+
+export async function deleteCapsule(id) {
+  const { data } = await api.delete(`/capsules/${id}`);
+  return data;
+}

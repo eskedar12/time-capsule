@@ -122,3 +122,37 @@ export async function openByToken(req, res) {
 
   res.json({ capsule: await presentCapsule(capsule, req.user.id) });
 }
+
+// DELETE /api/capsules/:id  (sender only; works at any time, removes photos from Cloudinary)
+export async function deleteCapsule(req, res) {
+  if (!OBJECT_ID.test(req.params.id)) throw new ApiError(404, "Capsule not found");
+
+  const capsule = await Capsule.findById(req.params.id)
+    .select("+photos")
+    .lean();
+
+  if (!capsule) throw new ApiError(404, "Capsule not found");
+
+  const isSender = String(capsule.sender) === String(req.user._id);
+  if (!isSender) {
+    const isVerifiedRecipient =
+      Boolean(req.user.emailVerified) && capsule.recipientEmail === req.user.email;
+    if (isVerifiedRecipient) {
+      throw new ApiError(403, "Only the sender can delete this capsule");
+    }
+    throw new ApiError(404, "Capsule not found");
+  }
+
+  const deleted = await Capsule.deleteOne({
+    _id: capsule._id,
+    sender: req.user._id,
+  });
+  if (deleted.deletedCount === 0) {
+    throw new ApiError(404, "Capsule not found");
+  }
+
+  const publicIds = (capsule.photos ?? []).map((photo) => photo.publicId);
+  await deleteImages(publicIds);
+
+  res.json({ message: "Capsule deleted" });
+}

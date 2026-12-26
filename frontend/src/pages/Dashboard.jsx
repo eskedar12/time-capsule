@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { getErrorMessage, listCapsules, resendVerification } from "../api";
+import { deleteCapsule, getErrorMessage, listCapsules, resendVerification } from "../api";
 
 const TABS = [
   { key: "mine", label: "My Capsules" },
@@ -13,6 +13,7 @@ export default function Dashboard({ user, onRefreshUser }) {
   const [capsules, setCapsules] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [deletingId, setDeletingId] = useState(null);
   const [resendState, setResendState] = useState({ sending: false, text: "", ok: false });
 
   const needsVerification = !user?.emailVerified;
@@ -61,6 +62,27 @@ export default function Dashboard({ user, onRefreshUser }) {
       setResendState({ sending: false, text: data.message || "Verification email sent.", ok: true });
     } catch (err) {
       setResendState({ sending: false, text: getErrorMessage(err), ok: false });
+    }
+  }
+
+  async function handleDelete(e, capsule) {
+    e.preventDefault();
+    e.stopPropagation();
+
+    const confirmed = window.confirm(
+      `Are you sure you want to delete "${capsule.title}"? This cannot be undone.`
+    );
+    if (!confirmed) return;
+
+    setError("");
+    setDeletingId(capsule.id);
+    try {
+      await deleteCapsule(capsule.id);
+      setCapsules((prev) => prev.filter((item) => item.id !== capsule.id));
+    } catch (err) {
+      setError(getErrorMessage(err));
+    } finally {
+      setDeletingId(null);
     }
   }
 
@@ -158,6 +180,16 @@ export default function Dashboard({ user, onRefreshUser }) {
                     <span className="badge-dot" />
                     {c.isLocked ? "Sealed" : "Unlocked"}
                   </span>
+                  {c.isSender && (
+                    <button
+                      type="button"
+                      className="btn btn-danger btn-sm"
+                      onClick={(e) => handleDelete(e, c)}
+                      disabled={deletingId === c.id}
+                    >
+                      {deletingId === c.id ? "Deleting..." : "Delete"}
+                    </button>
+                  )}
                 </div>
                 <h3 style={{ fontSize: "1.15rem", marginTop: 4 }}>{c.title}</h3>
               </div>
