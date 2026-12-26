@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { deleteCapsule, getErrorMessage, listCapsules, resendVerification } from "../api";
+import ConfirmModal from "../components/ConfirmModal";
 
 const TABS = [
   { key: "mine", label: "My Capsules" },
@@ -13,6 +14,7 @@ export default function Dashboard({ user, onRefreshUser }) {
   const [capsules, setCapsules] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [confirmTarget, setConfirmTarget] = useState(null);
   const [deletingId, setDeletingId] = useState(null);
   const [resendState, setResendState] = useState({ sending: false, text: "", ok: false });
 
@@ -65,22 +67,24 @@ export default function Dashboard({ user, onRefreshUser }) {
     }
   }
 
-  async function handleDelete(e, capsule) {
+  function handleDeleteClick(e, capsule) {
     e.preventDefault();
     e.stopPropagation();
+    setConfirmTarget(capsule);
+  }
 
-    const confirmed = window.confirm(
-      `Are you sure you want to delete "${capsule.title}"? This cannot be undone.`
-    );
-    if (!confirmed) return;
-
+  async function confirmDelete() {
+    if (!confirmTarget) return;
+    const target = confirmTarget;
     setError("");
-    setDeletingId(capsule.id);
+    setDeletingId(target.id);
     try {
-      await deleteCapsule(capsule.id);
-      setCapsules((prev) => prev.filter((item) => item.id !== capsule.id));
+      await deleteCapsule(target.id);
+      setCapsules((prev) => prev.filter((item) => item.id !== target.id));
+      setConfirmTarget(null);
     } catch (err) {
       setError(getErrorMessage(err));
+      setConfirmTarget(null);
     } finally {
       setDeletingId(null);
     }
@@ -184,7 +188,7 @@ export default function Dashboard({ user, onRefreshUser }) {
                     <button
                       type="button"
                       className="btn btn-danger btn-sm"
-                      onClick={(e) => handleDelete(e, c)}
+                      onClick={(e) => handleDeleteClick(e, c)}
                       disabled={deletingId === c.id}
                     >
                       {deletingId === c.id ? "Deleting..." : "Delete"}
@@ -211,6 +215,20 @@ export default function Dashboard({ user, onRefreshUser }) {
           ))}
         </div>
       )}
+
+      <ConfirmModal
+        open={Boolean(confirmTarget)}
+        title="Delete capsule?"
+        message={
+          confirmTarget
+            ? `Are you sure you want to permanently delete "${confirmTarget.title}"? This cannot be undone.`
+            : ""
+        }
+        confirmLabel="Delete"
+        busy={Boolean(deletingId)}
+        onConfirm={confirmDelete}
+        onCancel={() => setConfirmTarget(null)}
+      />
     </div>
   );
 }

@@ -9,6 +9,7 @@ import {
 } from "../api";
 import Countdown from "../components/Countdown";
 import HourglassMark from "../components/HourglassMark";
+import ConfirmModal from "../components/ConfirmModal";
 
 export default function CapsuleDetail({ publicView = false }) {
   const { id, token } = useParams();
@@ -16,6 +17,7 @@ export default function CapsuleDetail({ publicView = false }) {
   const [capsule, setCapsule] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState("");
   const [needsVerification, setNeedsVerification] = useState(false);
@@ -49,12 +51,7 @@ export default function CapsuleDetail({ publicView = false }) {
     }
   }
 
-  async function handleDelete() {
-    const confirmed = window.confirm(
-      `Are you sure you want to delete "${capsule.title}"? This cannot be undone.`
-    );
-    if (!confirmed) return;
-
+  async function confirmDelete() {
     setDeleteError("");
     setDeleting(true);
     try {
@@ -62,6 +59,7 @@ export default function CapsuleDetail({ publicView = false }) {
       navigate("/dashboard", { replace: true });
     } catch (err) {
       setDeleteError(getErrorMessage(err));
+      setConfirmOpen(false);
       setDeleting(false);
     }
   }
@@ -123,7 +121,7 @@ export default function CapsuleDetail({ publicView = false }) {
             <button
               type="button"
               className="btn btn-danger btn-sm"
-              onClick={handleDelete}
+              onClick={() => setConfirmOpen(true)}
               disabled={deleting}
             >
               {deleting ? "Deleting..." : "Delete"}
@@ -194,6 +192,16 @@ export default function CapsuleDetail({ publicView = false }) {
           )}
         </div>
       )}
+
+      <ConfirmModal
+        open={confirmOpen}
+        title="Delete capsule?"
+        message={`Are you sure you want to permanently delete "${capsule.title}"? This cannot be undone.`}
+        confirmLabel="Delete"
+        busy={deleting}
+        onConfirm={confirmDelete}
+        onCancel={() => setConfirmOpen(false)}
+      />
     </div>
   );
 }
