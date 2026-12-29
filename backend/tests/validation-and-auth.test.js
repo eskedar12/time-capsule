@@ -11,6 +11,7 @@ const mockUser = {
   id: USER_ID,
   name: "Eskedar",
   email: "eskedar@example.com",
+  emailVerified: true,
 };
 
 describe("Auth guards & capsule validation", () => {

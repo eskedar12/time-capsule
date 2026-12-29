@@ -85,7 +85,7 @@ export default function App() {
             path="/create"
             element={
               <Protected user={user} checking={checking}>
-                <CreateCapsule />
+                <CreateCapsule user={user} onRefreshUser={refreshUser} />
               </Protected>
             }
           />

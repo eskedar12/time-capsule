@@ -32,7 +32,7 @@ export async function register(req, res) {
 
   const existing = await User.findOne({ email });
   if (existing) {
-    if (existing.emailVerified) {
+    if (existing.emailVerified !== false) {
       throw new ApiError(409, "An account with this email already exists");
     }
     // Replace unverified accounts with a brand-new _id so any prior JWT is invalidated.

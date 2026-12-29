@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { createCapsule, getErrorMessage } from "../api";
+import { Link, useNavigate } from "react-router-dom";
+import { createCapsule, getErrorMessage, resendVerification } from "../api";
 
 const MAX_PHOTOS = 5;
 const MAX_BYTES = 5 * 1024 * 1024;
 const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 
-export default function CreateCapsule() {
+export default function CreateCapsule({ user, onRefreshUser }) {
   const navigate = useNavigate();
 
   const [title, setTitle] = useState("");
@@ -17,6 +17,7 @@ export default function CreateCapsule() {
   const [photos, setPhotos] = useState([]); // [{ file, previewUrl }]
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [verifyState, setVerifyState] = useState({ sending: false, text: "", ok: false });
 
   const photosRef = useRef(photos);
   photosRef.current = photos;
@@ -93,10 +94,66 @@ export default function CreateCapsule() {
       const capsule = await createCapsule(formData);
       navigate(`/capsules/${capsule.id}`);
     } catch (err) {
+      if (err.response?.status === 403) {
+        onRefreshUser?.();
+      }
       setError(getErrorMessage(err));
     } finally {
       setSubmitting(false);
     }
+  }
+
+  async function handleSendVerification() {
+    setVerifyState({ sending: true, text: "", ok: false });
+    try {
+      const data = await resendVerification();
+      if (data.user) onRefreshUser?.();
+      setVerifyState({
+        sending: false,
+        text: data.message || "Verification email sent.",
+        ok: true,
+      });
+    } catch (err) {
+      setVerifyState({ sending: false, text: getErrorMessage(err), ok: false });
+    }
+  }
+
+  if (!user?.emailVerified) {
+    return (
+      <div className="glass-card stack" style={{ alignItems: "flex-start" }}>
+        <span className="badge locked">
+          <span className="badge-dot" />
+          Email verification required
+        </span>
+        <div className="stack-sm">
+          <h1 className="serif" style={{ fontSize: "2rem" }}>
+            Please verify your email
+          </h1>
+          <p className="muted">
+            Verify <strong>{user?.email}</strong> before creating a time capsule so your
+            capsules stay tied to your account.
+          </p>
+        </div>
+        {verifyState.text && (
+          <div className={verifyState.ok ? "success-box" : "error-box"} style={{ width: "100%" }}>
+            {verifyState.text}
+          </div>
+        )}
+        <div className="nav-links">
+          <button
+            type="button"
+            className="btn"
+            onClick={handleSendVerification}
+            disabled={verifyState.sending}
+          >
+            {verifyState.sending ? "Sending..." : "Send verification email"}
+          </button>
+          <Link to="/dashboard" className="btn btn-ghost">
+            ← Back to Vault
+          </Link>
+        </div>
+      </div>
+    );
   }
 
   return (

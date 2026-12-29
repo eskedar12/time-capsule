@@ -25,3 +25,11 @@ export async function protect(req, res, next) {
   req.user = user;
   next();
 }
+
+// Must run after protect. Blocks unverified accounts with 403.
+export function requireVerified(req, res, next) {
+  if (!req.user?.emailVerified) {
+    throw new ApiError(403, "Please verify your email before creating a capsule.");
+  }
+  next();
+}
