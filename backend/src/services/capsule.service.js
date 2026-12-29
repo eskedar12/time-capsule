@@ -1,6 +1,6 @@
 import Capsule from "../models/Capsule.js";
 import { ApiError } from "../utils/ApiError.js";
-import { signedPhotoUrl } from "./upload.service.js";
+import { resolvePhotoFormat, signedPhotoUrl } from "./upload.service.js";
 
 const sameId = (a, b) => String(a) === String(b);
 
@@ -51,8 +51,11 @@ export async function presentCapsule(capsule, viewerId = null) {
   if (!content) throw new ApiError(404, "Capsule not found");
 
   view.message = content.message;
-  view.photos = (content.photos ?? []).map((photo) => ({
-    url: signedPhotoUrl(photo.publicId),
-  }));
+  view.photos = await Promise.all(
+    (content.photos ?? []).map(async (photo) => {
+      const format = photo.format || (await resolvePhotoFormat(photo.publicId));
+      return { url: signedPhotoUrl(photo.publicId, format) };
+    })
+  );
   return view;
 }

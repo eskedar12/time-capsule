@@ -3,9 +3,12 @@ import crypto from "crypto";
 import { limits } from "../config/env.js";
 import "./User.js"; // makes sure the User model exists for populate("sender")
 
-// Photos live on Cloudinary. We keep only the id; signed URLs are made on demand after unlock.
+// Photos live on Cloudinary. We keep only the storage id (and format); expiring URLs are made on demand after unlock.
 const photoSchema = new mongoose.Schema(
-  { publicId: { type: String, required: true } },
+  {
+    publicId: { type: String, required: true },
+    format: { type: String, default: "" },
+  },
   { _id: false }
 );
 

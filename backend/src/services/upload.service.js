@@ -1,19 +1,36 @@
 import cloudinary, { cloudinaryEnabled } from "../config/cloudinary.js";
 import { ApiError } from "../utils/ApiError.js";
 
+const PHOTO_URL_TTL_SECONDS = 10 * 60; // 10 minutes
+const formatCache = new Map();
+
+export async function resolvePhotoFormat(publicId) {
+  if (!cloudinaryEnabled || !publicId) return "";
+  if (formatCache.has(publicId)) return formatCache.get(publicId);
+
+  const info = await cloudinary.api.resource(publicId, {
+    resource_type: "image",
+    type: "authenticated",
+  });
+  const format = info?.format || "";
+  if (format) formatCache.set(publicId, format);
+  return format;
+}
+
 function uploadOne(buffer, folder) {
   return new Promise((resolve, reject) => {
     const stream = cloudinary.uploader.upload_stream(
       {
         folder,
         resource_type: "image",
-        // "authenticated" means the image can't be fetched without a signed URL,
-        // so a photo can't be viewed early even if someone learns its id.
+        // "authenticated" means the image (and any transformed copy) can't be fetched without a signature.
         type: "authenticated",
         allowed_formats: ["jpg", "png", "webp"],
       },
       (error, result) =>
-        error ? reject(error) : resolve({ publicId: result.public_id })
+        error
+          ? reject(error)
+          : resolve({ publicId: result.public_id, format: result.format || "" })
     );
     stream.end(buffer);
   });
@@ -56,12 +73,14 @@ export async function deleteImages(publicIds) {
   }
 }
 
-// A link that works only because it carries a signature made with our secret.
-export function signedPhotoUrl(publicId) {
-  return cloudinary.url(publicId, {
+// Generates a signed Cloudinary download URL that really expires after 10 minutes.
+// Works on Cloudinary's Free plan (uses expires_at enforced by Cloudinary's API).
+export function signedPhotoUrl(publicId, format = "") {
+  const expiresAt = Math.floor(Date.now() / 1000) + PHOTO_URL_TTL_SECONDS;
+  return cloudinary.utils.private_download_url(publicId, format, {
     type: "authenticated",
     resource_type: "image",
-    sign_url: true,
-    secure: true,
+    expires_at: expiresAt,
+    attachment: false,
   });
 }

@@ -38,7 +38,7 @@ function makeCapsule({ locked = true, sender = ownerUser, recipientEmail = "reci
     createdAt: new Date(Date.now() - 120 * 1000),
     accessToken: ACCESS_TOKEN,
     message: "Top secret message that must stay hidden while locked",
-    photos: [{ publicId: "time-capsule/owner/photo-1" }],
+    photos: [{ publicId: "time-capsule/owner/photo-1", format: "jpg" }],
   };
 }
 
@@ -146,10 +146,11 @@ describe("Capsule lock enforcement", () => {
     expect(res.body.capsules[0]).not.toHaveProperty("accessToken");
   });
 
-  it("reveals message and signed photo URLs only after unlockAt has passed", async () => {
+  it("reveals message and 10-minute expiring signed photo URLs only after unlockAt has passed", async () => {
     const unlockedCapsule = makeCapsule({ locked: false });
     mockCapsuleQueries(unlockedCapsule);
 
+    const beforeSec = Math.floor(Date.now() / 1000);
     const token = signToken(OWNER_ID);
     const res = await request(app)
       .get(`/api/capsules/${CAPSULE_ID}`)
@@ -159,8 +160,47 @@ describe("Capsule lock enforcement", () => {
     expect(res.body.capsule.isLocked).toBe(false);
     expect(res.body.capsule.message).toBe("Top secret message that must stay hidden while locked");
     expect(res.body.capsule.photos).toHaveLength(1);
-    expect(res.body.capsule.photos[0].url).toContain("/image/authenticated/");
+
+    const photoUrl = new URL(res.body.capsule.photos[0].url);
+    expect(photoUrl.hostname).toBe("api.cloudinary.com");
+    expect(photoUrl.pathname).toContain("/image/download");
+    expect(photoUrl.searchParams.get("type")).toBe("authenticated");
+    expect(photoUrl.searchParams.get("format")).toBe("jpg");
+    expect(photoUrl.searchParams.get("attachment")).toBe("false");
+    expect(photoUrl.searchParams.get("signature")).toBeTruthy();
+
+    const expiresAt = Number(photoUrl.searchParams.get("expires_at"));
+    expect(expiresAt - beforeSec).toBeGreaterThanOrEqual(595);
+    expect(expiresAt - beforeSec).toBeLessThanOrEqual(610);
+
     expect(res.body.capsule).not.toHaveProperty("accessToken");
+  });
+
+  it("resolves missing format via Cloudinary API for legacy photos without format", async () => {
+    const legacyCapsule = makeCapsule({ locked: false });
+    legacyCapsule.photos = [{ publicId: "time-capsule/owner/legacy-photo" }];
+    mockCapsuleQueries(legacyCapsule);
+
+    const { default: cloudinary } = await import("../src/config/cloudinary.js");
+    const resourceSpy = vi
+      .spyOn(cloudinary.api, "resource")
+      .mockResolvedValue({ public_id: "time-capsule/owner/legacy-photo", format: "png" });
+
+    const token = signToken(OWNER_ID);
+    const res = await request(app)
+      .get(`/api/capsules/${CAPSULE_ID}`)
+      .set("Authorization", `Bearer ${token}`);
+
+    expect(res.status).toBe(200);
+    expect(resourceSpy).toHaveBeenCalledWith("time-capsule/owner/legacy-photo", {
+      resource_type: "image",
+      type: "authenticated",
+    });
+
+    const photoUrl = new URL(res.body.capsule.photos[0].url);
+    expect(photoUrl.searchParams.get("format")).toBe("png");
+    expect(photoUrl.searchParams.get("type")).toBe("authenticated");
+    expect(photoUrl.searchParams.get("signature")).toBeTruthy();
   });
 
   it("returns 404 when a non-sender/non-recipient tries to read a capsule", async () => {
