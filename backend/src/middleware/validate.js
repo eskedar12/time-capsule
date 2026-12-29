@@ -77,6 +77,18 @@ export const verifyEmailSchema = z.object({
     .regex(/^[a-f0-9]{64}$/, "This verification link is invalid or has expired"),
 });
 
+export const forgotPasswordSchema = z.object({
+  email,
+});
+
+export const resetPasswordSchema = z.object({
+  token: z
+    .string({ error: "Reset token is required" })
+    .trim()
+    .regex(/^[a-f0-9]{64}$/, "This reset link is invalid or has expired"),
+  password: newPasswordField("Password"),
+});
+
 const YEAR_MS = 365.25 * 24 * 60 * 60 * 1000;
 
 export const createCapsuleSchema = z.object({

@@ -16,6 +16,10 @@ const userSchema = new mongoose.Schema(
     emailVerified: { type: Boolean, default: false },
     emailVerifyTokenHash: { type: String, select: false, default: null },
     emailVerifyExpiresAt: { type: Date, select: false, default: null },
+    passwordResetTokenHash: { type: String, select: false, default: null },
+    passwordResetExpiresAt: { type: Date, select: false, default: null },
+    // Incremented on password reset so previously issued JWTs stop working immediately.
+    tokenVersion: { type: Number, default: 0 },
   },
   { timestamps: true }
 );

@@ -97,7 +97,14 @@ export default function Auth({ mode, onAuth }) {
         </div>
 
         <div className="field">
-          <label htmlFor="password">Password</label>
+          <div className="field-head">
+            <label htmlFor="password">Password</label>
+            {!isRegister && (
+              <Link to="/forgot-password" className="hint" style={{ textDecoration: "none" }}>
+                Forgot password?
+              </Link>
+            )}
+          </div>
           <input
             id="password"
             type="password"

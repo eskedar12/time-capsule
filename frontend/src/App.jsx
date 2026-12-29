@@ -9,6 +9,8 @@ import CreateCapsule from "./pages/CreateCapsule";
 import CapsuleDetail from "./pages/CapsuleDetail";
 import Profile from "./pages/Profile";
 import VerifyEmail from "./pages/VerifyEmail";
+import ForgotPassword from "./pages/ForgotPassword";
+import ResetPassword from "./pages/ResetPassword";
 
 function Protected({ user, checking, children }) {
   const location = useLocation();
@@ -116,6 +118,11 @@ export default function App() {
           <Route
             path="/verify-email/:token"
             element={<VerifyEmail user={user} onVerified={handleVerified} />}
+          />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route
+            path="/reset-password/:token"
+            element={<ResetPassword onResetDone={handleLogout} />}
           />
           <Route
             path="*"

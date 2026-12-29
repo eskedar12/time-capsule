@@ -8,6 +8,7 @@ import { signToken } from "../src/utils/generateToken.js";
 const UNVERIFIED_ID = "507f1f77bcf86cd799439011";
 const VERIFIED_ID = "507f1f77bcf86cd799439022";
 const OLD_USER_ID = "507f1f77bcf86cd799439033";
+const UNVERIFIED_WITH_CAPSULE_ID = "507f1f77bcf86cd799439044";
 
 describe("Verified capsule creation & unverified signup replacement", () => {
   let users;
@@ -49,6 +50,17 @@ describe("Verified capsule creation & unverified signup replacement", () => {
           createdAt: new Date(),
         },
       ],
+      [
+        "hascapsule@example.com",
+        {
+          _id: UNVERIFIED_WITH_CAPSULE_ID,
+          id: UNVERIFIED_WITH_CAPSULE_ID,
+          name: "Early Unverified User",
+          email: "hascapsule@example.com",
+          emailVerified: false,
+          createdAt: new Date(),
+        },
+      ],
     ]);
 
     vi.spyOn(User, "findById").mockImplementation(async (id) => {
@@ -85,6 +97,10 @@ describe("Verified capsule creation & unverified signup replacement", () => {
       });
       return this;
     });
+
+    vi.spyOn(Capsule, "exists").mockImplementation(async ({ sender }) =>
+      String(sender) === UNVERIFIED_WITH_CAPSULE_ID ? { _id: "507f1f77bcf86cd799439088" } : null
+    );
 
     vi.spyOn(Capsule, "create").mockImplementation(async (data) => ({
       ...data,
@@ -171,5 +187,18 @@ describe("Verified capsule creation & unverified signup replacement", () => {
     expect(res.status).toBe(409);
     expect(User.deleteOne).not.toHaveBeenCalled();
     expect(users.get("legacy@example.com").name).toBe("Legacy User");
+  });
+
+  it("does not replace an unverified account that already owns capsules (409)", async () => {
+    const res = await request(app).post("/api/auth/register").send({
+      name: "New Signup",
+      email: "hascapsule@example.com",
+      password: "password123",
+    });
+
+    expect(res.status).toBe(409);
+    expect(Capsule.exists).toHaveBeenCalledWith({ sender: UNVERIFIED_WITH_CAPSULE_ID });
+    expect(User.deleteOne).not.toHaveBeenCalled();
+    expect(users.get("hascapsule@example.com").name).toBe("Early Unverified User");
   });
 });
