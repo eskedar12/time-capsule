@@ -1,13 +1,15 @@
 import crypto from "node:crypto";
 import bcrypt from "bcryptjs";
+import Capsule from "../models/Capsule.js";
 import User from "../models/User.js";
-import { sendVerificationEmail } from "../services/email.service.js";
+import { sendPasswordResetEmail, sendVerificationEmail } from "../services/email.service.js";
 import { ApiError } from "../utils/ApiError.js";
 import { signToken } from "../utils/generateToken.js";
 
 // Used so a login for an unknown email takes as long as one for a real email.
 const DUMMY_HASH = bcrypt.hashSync("not-a-real-password", 12);
 const VERIFICATION_TTL_MS = 24 * 60 * 60 * 1000;
+const RESET_TTL_MS = 30 * 60 * 1000;
 
 const hashToken = (token) =>
   crypto.createHash("sha256").update(token).digest("hex");
@@ -35,6 +37,9 @@ export async function register(req, res) {
     if (existing.emailVerified !== false) {
       throw new ApiError(409, "An account with this email already exists");
     }
+    if (await Capsule.exists({ sender: existing._id })) {
+      throw new ApiError(409, "An account with this email already exists");
+    }
     // Replace unverified accounts with a brand-new _id so any prior JWT is invalidated.
     const removed = await User.deleteOne({
       _id: existing._id,
@@ -60,7 +65,10 @@ export async function register(req, res) {
     console.error("Could not send verification email:", error.message);
   }
 
-  res.status(201).json({ token: signToken(user._id), user: publicUser(user) });
+  res.status(201).json({
+    token: signToken(user._id, user.tokenVersion),
+    user: publicUser(user),
+  });
 }
 
 export async function login(req, res) {
@@ -79,7 +87,10 @@ export async function login(req, res) {
   // Same message either way, so attackers can't learn which emails are registered.
   if (!valid) throw new ApiError(401, "Invalid email or password");
 
-  res.json({ token: signToken(user._id), user: publicUser(user) });
+  res.json({
+    token: signToken(user._id, user.tokenVersion),
+    user: publicUser(user),
+  });
 }
 
 export function me(req, res) {
@@ -129,6 +140,54 @@ export async function updateProfile(req, res) {
   req.user.name = req.body.name;
   await req.user.save();
   res.json({ user: publicUser(req.user) });
+}
+
+export async function forgotPassword(req, res) {
+  const genericMessage =
+    "If an account with that email exists, we sent a password reset link.";
+  const user = await User.findOne({ email: req.body.email });
+
+  if (user) {
+    const rawToken = crypto.randomBytes(32).toString("hex");
+    user.passwordResetTokenHash = hashToken(rawToken);
+    user.passwordResetExpiresAt = new Date(Date.now() + RESET_TTL_MS);
+    await user.save();
+
+    try {
+      await sendPasswordResetEmail({
+        to: user.email,
+        name: user.name,
+        token: rawToken,
+      });
+    } catch (error) {
+      console.error("Could not send password reset email:", error.message);
+    }
+  }
+
+  res.json({ message: genericMessage });
+}
+
+export async function resetPassword(req, res) {
+  const tokenHash = hashToken(req.body.token);
+  const user = await User.findOne({
+    passwordResetTokenHash: tokenHash,
+    passwordResetExpiresAt: { $gt: new Date() },
+  });
+
+  if (!user) {
+    throw new ApiError(400, "This reset link is invalid or has expired");
+  }
+
+  user.password = req.body.password;
+  user.passwordResetTokenHash = null;
+  user.passwordResetExpiresAt = null;
+  user.emailVerified = true;
+  user.emailVerifyTokenHash = null;
+  user.emailVerifyExpiresAt = null;
+  user.tokenVersion = (user.tokenVersion ?? 0) + 1;
+  await user.save();
+
+  res.json({ message: "Password reset successfully. Please log in with your new password." });
 }
 
 export async function changePassword(req, res) {

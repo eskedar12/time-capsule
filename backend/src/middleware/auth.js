@@ -22,6 +22,11 @@ export async function protect(req, res, next) {
     throw new ApiError(401, "Your session has expired. Please log in again.");
   }
 
+  // Reject tokens issued before a password reset.
+  if ((payload.tv ?? 0) !== (user.tokenVersion ?? 0)) {
+    throw new ApiError(401, "Your session has expired. Please log in again.");
+  }
+
   req.user = user;
   next();
 }

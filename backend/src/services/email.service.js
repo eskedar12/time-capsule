@@ -30,6 +30,7 @@ const templates = {
   received: loadTemplate("capsuleReceived.html"),
   unlocked: loadTemplate("capsuleUnlocked.html"),
   verify: loadTemplate("verifyEmail.html"),
+  reset: loadTemplate("resetPassword.html"),
 };
 
 // Titles and names come from users, so they must never be able to inject HTML.
@@ -54,6 +55,7 @@ const formatUtc = (date) =>
 
 export const openLink = (token) => `${env.CLIENT_URL}/open/${token}`;
 export const verifyEmailLink = (token) => `${env.CLIENT_URL}/verify-email/${token}`;
+export const resetPasswordLink = (token) => `${env.CLIENT_URL}/reset-password/${token}`;
 
 export async function sendEmail({ to, subject, html, text }) {
   if (!emailEnabled) {
@@ -119,5 +121,16 @@ export async function sendVerificationEmail({ to, name, token }) {
     subject: "Verify your Time Capsule email",
     html: render(templates.verify, { name, link }),
     text: `Hi ${name},\n\nVerify your email address to view capsules sent to you.\n\nOpen this link within 24 hours: ${link}`,
+  });
+}
+
+// Sent when a user requests a password reset. Expires in 30 minutes.
+export async function sendPasswordResetEmail({ to, name, token }) {
+  const link = resetPasswordLink(token);
+  await sendEmail({
+    to,
+    subject: "Reset your Time Capsule password",
+    html: render(templates.reset, { name, link }),
+    text: `Hi ${name},\n\nReset your Time Capsule password using this link (expires in 30 minutes, single use):\n${link}\n\nIf you did not request this, you can ignore this email.`,
   });
 }

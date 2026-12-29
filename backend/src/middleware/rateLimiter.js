@@ -41,3 +41,7 @@ export const resendVerificationLimiter = make({
   limit: 5,
   keyGenerator: (req) => req.user.id,
 });
+
+export const forgotPasswordLimiter = make({ windowMs: 15 * MINUTE, limit: 5 });
+
+export const resetPasswordLimiter = make({ windowMs: 15 * MINUTE, limit: 10 });
